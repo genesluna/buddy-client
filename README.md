@@ -57,6 +57,7 @@ NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api
 
 ```bash
 pnpm dev                    # Inicia o servidor de desenvolvimento com Turbopack
+pnpm dev:local              # Igual, mas usa a API rodando localmente na porta 8080
 pnpm build                  # Build de produção
 pnpm lint                   # Executa o ESLint
 pnpm test                   # Executa os testes Jest

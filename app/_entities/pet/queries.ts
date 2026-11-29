@@ -6,7 +6,7 @@ export async function fetchPets(params?: string): Promise<{ pets: Pet[] }> {
     `${process.env.NEXT_PUBLIC_API_URL}/pets${params}`
   );
 
-  const pets = response.data._embedded.petParamsResponseList;
+  const pets = response.data._embedded.pets;
 
   return pets;
 }
@@ -21,7 +21,7 @@ export async function fetchPetsInfinite(
   );
 
   return {
-    data: response.data._embedded?.petParamsResponseList || [],
+    data: response.data._embedded?.pets || [],
     currentPage: response.data.page.number,
     nextPage:
       response.data.page.number + 1 < response.data.page.totalPages
@@ -35,7 +35,7 @@ export async function fetchPetById(id: string): Promise<Pet[]> {
     `${process.env.NEXT_PUBLIC_API_URL}/pets?id=${id}`
   );
 
-  const pet = response.data._embedded.petParamsResponseList;
+  const pet = response.data._embedded.pets;
 
   return pet;
 }
