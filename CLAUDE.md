@@ -31,6 +31,7 @@ Two gotchas that cost time:
 
 ```bash
 pnpm dev                    # Start development server with Turbopack
+pnpm dev:local              # Same, but against the API running locally on port 8080
 pnpm build                  # Production build
 pnpm lint                   # Run ESLint
 pnpm test                   # Run Jest tests
