@@ -2,12 +2,8 @@
 
 import { useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import {
-  EnvelopeSimple,
-  PaperPlaneTilt,
-  CheckCircle,
-  SignIn,
-} from '@phosphor-icons/react';
+import { EnvelopeSimple, PaperPlaneTilt, SignIn } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 import Button from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useResendVerification } from '../_hooks/use-resend-verification';
@@ -21,41 +17,25 @@ export default function VerificationPendingContent() {
   const searchParams = useSearchParams();
   const emailFromQuery = searchParams.get('email') || '';
 
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const { mutate: resendEmail, isPending } = useResendVerification({
     onSuccess: () => {
-      setFeedback({
-        type: 'success',
-        message: 'Email de verificação reenviado com sucesso!',
+      toast.success('Se este email tiver cadastro, enviamos um novo link de verificação.', {
+        id: 'resend-verification',
       });
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
         if (error.response?.status === 404) {
-          setFeedback({
-            type: 'error',
-            message: 'Email não encontrado. Verifique se digitou corretamente.',
-          });
+          setApiError('Email não encontrado. Verifique se digitou corretamente.');
         } else if (error.response?.status === 429) {
-          setFeedback({
-            type: 'error',
-            message: 'Muitas tentativas. Aguarde antes de tentar novamente.',
-          });
+          setApiError('Muitas tentativas. Aguarde antes de tentar novamente.');
         } else {
-          setFeedback({
-            type: 'error',
-            message: 'Erro ao reenviar email. Tente novamente.',
-          });
+          setApiError('Erro ao reenviar email. Tente novamente.');
         }
       } else {
-        setFeedback({
-          type: 'error',
-          message: 'Erro ao reenviar email. Tente novamente.',
-        });
+        setApiError('Erro ao reenviar email. Tente novamente.');
       }
     },
   });
@@ -73,7 +53,7 @@ export default function VerificationPendingContent() {
   });
 
   function handleResend(data: ResendFormData) {
-    setFeedback(null);
+    setApiError(null);
     resendEmail({ email: data.email });
   }
 
@@ -109,17 +89,10 @@ export default function VerificationPendingContent() {
           {...register('email')}
         />
 
-        {feedback && (
-          <div
-            className={`flex items-center justify-center gap-2 text-sm ${
-              feedback.type === 'success' ? 'text-success' : 'text-error'
-            }`}
-            role='alert'
-            aria-live='polite'
-          >
-            {feedback.type === 'success' && <CheckCircle size={20} weight='fill' />}
-            {feedback.message}
-          </div>
+        {apiError && (
+          <p className='text-center text-sm text-error' role='alert' aria-live='polite'>
+            {apiError}
+          </p>
         )}
 
         <Button

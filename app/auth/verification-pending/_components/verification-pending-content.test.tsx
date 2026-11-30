@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import VerificationPendingContent from './verification-pending-content';
 import * as accountMutations from '../../../_entities/account/mutations';
 import { AxiosError } from 'axios';
+import { toast } from 'sonner';
 
 jest.mock('../../../_entities/account/mutations');
 
@@ -99,8 +100,9 @@ describe('VerificationPendingContent', () => {
     });
   });
 
-  it('shows success message after resending email', async () => {
+  it('shows a success toast after resending email', async () => {
     mockAccountMutations.requestEmailVerification.mockResolvedValue(undefined);
+    const toastSuccess = jest.spyOn(toast, 'success');
 
     const user = userEvent.setup();
     render(<VerificationPendingContent />, { wrapper: createWrapper() });
@@ -114,8 +116,38 @@ describe('VerificationPendingContent', () => {
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText('Email de verificação reenviado com sucesso!')).toBeInTheDocument();
+      expect(toastSuccess).toHaveBeenCalledWith(
+        'Se este email tiver cadastro, enviamos um novo link de verificação.',
+        expect.anything()
+      );
     });
+    toastSuccess.mockRestore();
+  });
+
+  it('clears the previous error when a retry succeeds', async () => {
+    const axiosError = new AxiosError('Not Found');
+    axiosError.response = { status: 404 } as AxiosError['response'];
+    mockAccountMutations.requestEmailVerification
+      .mockRejectedValueOnce(axiosError)
+      .mockResolvedValueOnce(undefined);
+    const toastSuccess = jest.spyOn(toast, 'success');
+
+    const user = userEvent.setup();
+    render(<VerificationPendingContent />, { wrapper: createWrapper() });
+
+    await user.type(screen.getByPlaceholderText('Seu email'), 'test@test.com');
+    await user.tab();
+    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+
+    await user.click(submitButton);
+    expect(await screen.findByText(/Email não encontrado/)).toBeInTheDocument();
+
+    await user.click(submitButton);
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalled();
+    });
+    expect(screen.queryByText(/Email não encontrado/)).not.toBeInTheDocument();
+    toastSuccess.mockRestore();
   });
 
   it('shows error message on email not found (404)', async () => {

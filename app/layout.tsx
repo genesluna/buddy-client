@@ -3,7 +3,7 @@ import { AuthProvider } from '@/app/_entities/auth';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Poppins as FontSans } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
-import { Toaster } from 'react-hot-toast';
+import { Toaster } from '@/app/_components/ui/sonner';
 import { cn } from '@/app/_lib/utils';
 import '@/styles/globals.css';
 import Script from 'next/script';

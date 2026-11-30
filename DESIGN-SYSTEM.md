@@ -25,6 +25,27 @@ Ao mudar um token em `styles/globals.css`, atualize este arquivo no mesmo PR.
 
 O número diz o tom: quanto maior, mais escura a cor. Os nomes `primary`, `secondary` e `accent` ficam livres para o shadcn/ui, que usa esses nomes com outro sentido.
 
+### Cores do shadcn/ui
+
+Os componentes do shadcn/ui usam nomes de cor próprios. Em `styles/globals.css`, cada nome aponta para uma cor do app:
+
+| Nome do shadcn | Cor do app | Uso no shadcn |
+|---|---|---|
+| `background`, `card`, `popover` | `content-100` | Fundo de páginas, cartões e caixas flutuantes |
+| `foreground` e os `*-foreground` de fundo claro | `content-400` | Texto |
+| `primary` | `brand-600` | Ação principal |
+| `primary-foreground` | `white` | Texto sobre `primary` |
+| `secondary` | `brand-200` | Ação secundária |
+| `accent` | `brand-50` | Fundo de item com foco ou passagem do mouse em menus |
+| `muted` / `muted-foreground` | `content-600` / `content-200` | Fundos e textos discretos |
+| `destructive` | `error` | Ação perigosa |
+| `border`, `input` | `brand-200` | Bordas e contorno de campos |
+| `ring` | `brand-400` | Anel de foco |
+
+Use `brand-*` no código do app. Os nomes do shadcn servem para os componentes do shadcn.
+
+O `globals.css` não tem a camada base que o `shadcn init` cria (cor de borda e de contorno em todo elemento, fundo do `body`) nem a escala de cantos dele, porque elas mudam a tela que já existe. Por isso, uma classe `border` sem cor usa a cor do texto: em componente do shadcn, ponha `border-border` quando ele precisar da cor de borda.
+
 ### Conteúdo
 
 | Token | Valor | Uso |
@@ -76,5 +97,27 @@ Ficam em `app/_components/ui/`. Use estes antes de criar um novo.
 | `BackButton` | `back-button.tsx` | Botão de voltar. |
 | `ImageSkeleton` | `image-skeleton.tsx` | Espaço reservado enquanto a imagem carrega. |
 | `LoadingSpinner` | `app/_components/loading-spinner.tsx` | Spinner genérico. |
+
+### shadcn/ui
+
+A configuração fica em `components.json` (base Radix). Para adicionar um componente: `pnpm exec shadcn add <nome>`. Use a versão do projeto, não `shadcn@latest`: o `globals.css` importa `shadcn/tailwind.css` dessa mesma versão, e um componente mais novo pode usar classes que ela não tem (a classe fica sem estilo, sem erro). O componente vai para `app/_components/ui/`.
+
+Depois de cada `add`, confira antes do commit:
+
+- O componente gerado importa `cn` do pacote `cn`. Troque por `import { cn } from '@/app/_lib/utils'` e não deixe o pacote `cn` no `package.json`. Assim, todos os componentes juntam classes do mesmo jeito.
+- Alguns componentes puxam o `Button` ou o `Input` do shadcn (por exemplo, `dialog`, `sheet`, `alert-dialog`). O app já tem `button.tsx` e `input.tsx` feitos à mão, com outra API. Não aceite a sobrescrita: esses dois migram para o shadcn num PR próprio.
+- Tire dependências que o app não usa (por exemplo, o `next-themes` que vem com o Sonner).
+
+Os componentes do shadcn usam ícones do Lucide (`lucide-react`). O resto do app usa o Phosphor.
+
+| Componente | Arquivo | Resumo |
+|---|---|---|
+| `Toaster` | `sonner.tsx` | Avisos rápidos (toasts). Já fica no `app/layout.tsx`. Para mostrar um aviso: `toast.success('...')`, com `import { toast } from 'sonner'`. Use `toast.error` só para erro que não é de um formulário. Passe um `id` fixo quando a mesma ação puder disparar o aviso duas vezes (por exemplo, dois cliques rápidos): o toast novo troca o anterior. |
+
+### Onde mostrar cada aviso
+
+- **Confirmação de uma ação que deu certo** (email reenviado, dados salvos): toast, com `toast.success('...')`.
+- **Erro de um formulário** (senha errada, email já cadastrado, muitas tentativas): texto dentro do formulário, embaixo dos campos e acima do botão, com `role='alert'`, na cor `text-error`. O erro fica visível enquanto a pessoa corrige, e o leitor de tela anuncia o erro junto do formulário. Um toast sumiria depois de alguns segundos.
+- Não mostre um toast de sucesso para uma ação que ainda não chega à API.
 
 Para juntar classes, use `cn()` de `app/_lib/utils.ts`. Ele combina `clsx` e `tailwind-merge`, então a classe passada por último ganha quando duas classes conflitam.
