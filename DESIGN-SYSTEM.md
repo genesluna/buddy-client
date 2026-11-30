@@ -83,7 +83,7 @@ O `<body>` tem um degradê vertical de `--background-start-rgb` (`#EEF7FF`) até
 
 ## Ícones
 
-Phosphor Icons (`@phosphor-icons/react`). Os componentes que aceitam ícone (`Button`, `Input`) recebem um elemento do Phosphor na prop `icon`.
+Phosphor Icons (`@phosphor-icons/react`). No `Button`, o ícone vai como filho, antes do texto. O `Input` recebe o ícone na prop `icon`.
 
 ## Componentes base
 
@@ -91,12 +91,13 @@ Ficam em `app/_components/ui/`. Use estes antes de criar um novo.
 
 | Componente | Arquivo | Resumo |
 |---|---|---|
-| `Button` | `button.tsx` | Botão sólido (`brand-600`) ou com contorno (`outline`). Com `href`, vira um `Link` do Next.js. Tem `isLoading`, que mostra um spinner e desabilita o botão. |
+| `Button` | `button.tsx` | Do shadcn. `variant`: `default` (sólido, `brand-600`), `outline`, `ghost`, `link`. `size`: `default` (50 px de altura), `sm`, `icon`, `icon-sm`. Texto e ícone vão como filhos: `<Button><SignIn size={28} /> Entrar</Button>`. Para link, use `asChild`: `<Button asChild><Link href='/'>Início</Link></Button>`. Tem `isLoading`, que troca os ícones pelo `Spinner` e desabilita o botão (não funciona com `asChild`). |
 | `Input` | `input.tsx` | Campo de texto com rótulo e ícone opcional. |
 | `Combobox` | `combobox.tsx` | Lista de opções com rótulo e mensagem de erro. |
-| `BackButton` | `back-button.tsx` | Botão de voltar. |
-| `ImageSkeleton` | `image-skeleton.tsx` | Espaço reservado enquanto a imagem carrega. |
-| `LoadingSpinner` | `app/_components/loading-spinner.tsx` | Spinner genérico. |
+| `BackButton` | `back-button.tsx` | Botão de voltar das telas de autenticação. É um `Button` `ghost` `icon`, então funciona pelo teclado. |
+| `Skeleton` | `skeleton.tsx` | Do shadcn. Bloco cinza que pulsa enquanto o conteúdo carrega. |
+| `ImageSkeleton` | `image-skeleton.tsx` | `Skeleton` com o desenho de uma imagem, para fotos que ainda carregam. |
+| `Spinner` | `spinner.tsx` | Do shadcn. Ícone que gira enquanto algo carrega, com o nome acessível "Carregando". |
 
 ### shadcn/ui
 
@@ -105,7 +106,7 @@ A configuração fica em `components.json` (base Radix). Para adicionar um compo
 Depois de cada `add`, confira antes do commit:
 
 - O componente gerado importa `cn` do pacote `cn`. Troque por `import { cn } from '@/app/_lib/utils'` e não deixe o pacote `cn` no `package.json`. Assim, todos os componentes juntam classes do mesmo jeito.
-- Alguns componentes puxam o `Button` ou o `Input` do shadcn (por exemplo, `dialog`, `sheet`, `alert-dialog`). O app já tem `button.tsx` e `input.tsx` feitos à mão, com outra API. Não aceite a sobrescrita: esses dois migram para o shadcn num PR próprio.
+- Alguns componentes puxam o `Button` ou o `Input` do shadcn (por exemplo, `dialog`, `sheet`, `alert-dialog`). Não aceite a sobrescrita do `button.tsx`: ele já é o do shadcn, ajustado às medidas do app. O `input.tsx` ainda é feito à mão e migra no PR próprio dos campos.
 - Tire dependências que o app não usa (por exemplo, o `next-themes` que vem com o Sonner).
 
 Os componentes do shadcn usam ícones do Lucide (`lucide-react`). O resto do app usa o Phosphor.

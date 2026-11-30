@@ -1,51 +1,31 @@
 import React from 'react';
+import Link from 'next/link';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Button from './button';
-
-// Mock next/link - inline definition required due to Jest hoisting
-jest.mock('next/link', () => {
-  return function MockLink({
-    children,
-    href,
-    className,
-  }: {
-    children: React.ReactNode;
-    href: string;
-    className?: string;
-  }) {
-    return (
-      <a href={href} className={className}>
-        {children}
-      </a>
-    );
-  };
-});
+import { Button } from './button';
 
 describe('Button', () => {
   describe('as button element', () => {
-    it('renders with label', () => {
-      render(<Button label="Click me" />);
+    it('renders its children as the accessible name', () => {
+      render(<Button>Click me</Button>);
       expect(screen.getByRole('button', { name: 'Click me' })).toBeInTheDocument();
     });
 
-    it('renders with icon', () => {
-      const MockIcon = () => <span data-testid="mock-icon">icon</span>;
-      render(<Button icon={<MockIcon />} />);
-      expect(screen.getByTestId('mock-icon')).toBeInTheDocument();
-    });
-
-    it('renders with both label and icon', () => {
-      const MockIcon = () => <span data-testid="mock-icon">icon</span>;
-      render(<Button label="Submit" icon={<MockIcon />} />);
+    it('renders an icon next to the text', () => {
+      render(
+        <Button>
+          <svg data-testid='icon' />
+          Submit
+        </Button>
+      );
       expect(screen.getByRole('button', { name: /Submit/ })).toBeInTheDocument();
-      expect(screen.getByTestId('mock-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('icon')).toBeInTheDocument();
     });
 
     it('handles click events', async () => {
       const user = userEvent.setup();
       const handleClick = jest.fn();
-      render(<Button label="Click" onClick={handleClick} />);
+      render(<Button onClick={handleClick}>Click</Button>);
 
       await user.click(screen.getByRole('button'));
       expect(handleClick).toHaveBeenCalledTimes(1);
@@ -54,7 +34,11 @@ describe('Button', () => {
     it('can be disabled', async () => {
       const user = userEvent.setup();
       const handleClick = jest.fn();
-      render(<Button label="Disabled" disabled onClick={handleClick} />);
+      render(
+        <Button disabled onClick={handleClick}>
+          Disabled
+        </Button>
+      );
 
       const button = screen.getByRole('button');
       expect(button).toBeDisabled();
@@ -62,122 +46,66 @@ describe('Button', () => {
       expect(handleClick).not.toHaveBeenCalled();
     });
 
-    it('applies outline styles when outline prop is true', () => {
-      render(<Button label="Outline" outline />);
+    it('uses the solid style by default', () => {
+      render(<Button>Solid</Button>);
+      expect(screen.getByRole('button')).toHaveClass('bg-primary');
+    });
+
+    it('uses the outline style with variant outline', () => {
+      render(<Button variant='outline'>Outline</Button>);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('border-brand-600');
+      expect(button).toHaveClass('border-primary');
       expect(button).toHaveClass('bg-transparent');
     });
 
-    it('applies solid styles when outline prop is false', () => {
-      render(<Button label="Solid" />);
-      const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-brand-600');
-    });
-
-    it('applies custom className', () => {
-      render(<Button label="Custom" className="custom-class" />);
-      expect(screen.getByRole('button')).toHaveClass('custom-class');
+    it('lets className override the width', () => {
+      render(<Button className='w-full'>Custom</Button>);
+      expect(screen.getByRole('button')).toHaveClass('w-full');
     });
 
     it('supports different button types', () => {
-      render(<Button label="Submit" type="submit" />);
+      render(<Button type='submit'>Submit</Button>);
       expect(screen.getByRole('button')).toHaveAttribute('type', 'submit');
-    });
-
-    it('renders icon-only button', () => {
-      const MockIcon = () => <span data-testid="mock-icon">icon</span>;
-      render(<Button icon={<MockIcon />} aria-label="Settings" />);
-      expect(screen.getByRole('button')).toBeInTheDocument();
-      expect(screen.getByTestId('mock-icon')).toBeInTheDocument();
     });
   });
 
   describe('loading state', () => {
-    it('shows loading spinner when isLoading is true', () => {
-      render(<Button label="Loading" isLoading />);
-      expect(screen.getByRole('status')).toBeInTheDocument();
-      expect(screen.getByText('Loading...')).toBeInTheDocument();
+    it('shows a spinner and disables the button', () => {
+      render(<Button isLoading>Entrar</Button>);
+      expect(screen.getByRole('status', { name: 'Carregando' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Entrar/ })).toBeDisabled();
     });
 
-    it('hides icon when loading', () => {
-      const MockIcon = () => <span data-testid="mock-icon">icon</span>;
-      render(<Button label="Loading" icon={<MockIcon />} isLoading />);
-      expect(screen.queryByTestId('mock-icon')).not.toBeInTheDocument();
+    it('hides the other icons while loading', () => {
+      render(
+        <Button isLoading>
+          <svg data-testid='icon' />
+          Entrar
+        </Button>
+      );
+      expect(screen.getByRole('button')).toHaveClass(
+        '[&>svg:not([data-slot=spinner])]:hidden'
+      );
     });
 
-    it('applies outline spinner styles when outline and loading', () => {
-      render(<Button label="Loading" outline isLoading />);
-      const spinner = screen.getByRole('status');
-      expect(spinner).toHaveClass('text-brand-600');
-    });
-
-    it('applies solid spinner styles when not outline and loading', () => {
-      render(<Button label="Loading" isLoading />);
-      const spinner = screen.getByRole('status');
-      expect(spinner).toHaveClass('text-white');
+    it('shows no spinner when not loading', () => {
+      render(<Button>Entrar</Button>);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
   });
 
   describe('as link element', () => {
-    it('renders as a link when href is provided', () => {
-      render(<Button label="Go Home" href="/" />);
-      const link = screen.getByRole('link', { name: 'Go Home' });
+    it('renders the child link with button styling', () => {
+      render(
+        <Button asChild variant='outline' className='w-auto'>
+          <Link href='/'>Voltar para home</Link>
+        </Button>
+      );
+      const link = screen.getByRole('link', { name: 'Voltar para home' });
       expect(link).toHaveAttribute('href', '/');
-    });
-
-    it('applies button styling to link', () => {
-      render(<Button label="Link" href="/test" />);
-      const link = screen.getByRole('link');
-      expect(link).toHaveClass('bg-brand-600');
-    });
-
-    it('applies outline styling to link', () => {
-      render(<Button label="Link" href="/test" outline />);
-      const link = screen.getByRole('link');
-      expect(link).toHaveClass('border-brand-600');
-    });
-
-    it('applies custom className to link', () => {
-      render(<Button label="Link" href="/test" className="custom-class" />);
-      const link = screen.getByRole('link');
-      expect(link).toHaveClass('custom-class');
-    });
-
-    it('shows loading spinner in link mode', () => {
-      render(<Button label="Link" href="/test" isLoading />);
-      expect(screen.getByRole('status')).toBeInTheDocument();
-    });
-
-    it('renders icon in link mode', () => {
-      const MockIcon = () => <span data-testid="mock-icon">icon</span>;
-      render(<Button label="Link" href="/test" icon={<MockIcon />} />);
-      expect(screen.getByTestId('mock-icon')).toBeInTheDocument();
-    });
-
-    it('disables link interaction when loading', () => {
-      render(<Button label="Link" href="/test" isLoading />);
-
-      // Should render as span (not a real link) to prevent navigation
-      const element = screen.getByRole('link', { name: /Link/ });
-      expect(element.tagName).toBe('SPAN');
-      expect(element).not.toHaveAttribute('href');
-    });
-
-    it('applies disabled accessibility attributes when loading', () => {
-      render(<Button label="Link" href="/test" isLoading />);
-
-      const element = screen.getByRole('link', { name: /Link/ });
-      expect(element).toHaveAttribute('aria-disabled', 'true');
-      expect(element).toHaveAttribute('tabIndex', '-1');
-    });
-
-    it('applies disabled visual styles when loading', () => {
-      render(<Button label="Link" href="/test" isLoading />);
-
-      const element = screen.getByRole('link', { name: /Link/ });
-      expect(element).toHaveClass('cursor-not-allowed');
-      expect(element).toHaveClass('opacity-70');
+      expect(link).toHaveClass('border-primary');
+      expect(link).toHaveClass('w-auto');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
   });
 });

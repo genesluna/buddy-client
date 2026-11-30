@@ -6,7 +6,7 @@ import {
   SignInIcon,
 } from '@phosphor-icons/react/dist/ssr';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useLogin } from '../_hooks/use-login';
 import { useForm } from 'react-hook-form';
@@ -115,39 +115,42 @@ export default function LoginForm() {
         <Button
           aria-label='Entrar'
           type='submit'
-          label='Entrar'
           className='w-full xl:w-40'
-          icon={<SignInIcon size={28} />}
           isLoading={isPending}
           disabled={!isValid || isPending}
-        />
+        >
+          <SignInIcon size={28} />
+          Entrar
+        </Button>
         <Button
           aria-label='Resetar a senha'
           type='button'
-          label='Resetar a senha'
           className='w-full xl:w-72'
-          outline
           disabled={isPending}
           onClick={() => {
             if (!isPending) {
               router.push('/auth/reset-password');
             }
           }}
-        />
+          variant='outline'
+        >
+          Resetar a senha
+        </Button>
       </div>
       <Button
         aria-label='Registrar novo abrigo'
         type='button'
-        label='Registrar novo abrigo'
         className='mb-10 w-full lg:mb-auto xl:w-72'
-        outline
         disabled={isPending}
         onClick={() => {
           if (!isPending) {
             router.push('/auth/register');
           }
         }}
-      />
+        variant='outline'
+      >
+        Registrar novo abrigo
+      </Button>
     </form>
   );
 }

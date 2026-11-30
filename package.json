@@ -27,6 +27,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.84.0",
     "next": "15.5.29",
+    "radix-ui": "^1.8.1",
     "react": "^19",
     "react-dom": "^19",
     "react-hook-form": "^7.92.0",

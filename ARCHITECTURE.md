@@ -76,8 +76,10 @@ app/
 │   │   ├── input.tsx
 │   │   ├── combobox.tsx
 │   │   ├── back-button.tsx
-│   │   └── image-skeleton.tsx
-│   └── loading-spinner.tsx
+│   │   ├── image-skeleton.tsx
+│   │   ├── skeleton.tsx
+│   │   ├── sonner.tsx
+│   │   └── spinner.tsx
 │
 ├── _hooks/           # Hooks customizados compartilhados
 │   └── use-scroll-top.ts
@@ -163,13 +165,13 @@ import { useAuth } from '@/app/_entities/auth/use-auth';
 
 // _widgets/ importando de _components/
 // Arquivo: app/_widgets/page-header/page-header.tsx
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 
 // Feature routes importando de qualquer camada
 // Arquivo: app/auth/login/page.tsx
 import { useAuth } from '@/app/_entities/auth/use-auth';
 import { VerticalLayout } from '@/app/_widgets/layouts/vertical-layout';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import { cn } from '@/app/_lib/utils';
 
 // Feature usando hooks específicos da própria feature
@@ -471,7 +473,7 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useLogin } from '../_hooks/use-login';
 
@@ -526,7 +528,9 @@ export default function LoginForm() {
         </p>
       )}
 
-      <Button type="submit" label="Entrar" isLoading={isPending} />
+      <Button type="submit" isLoading={isPending}>
+        Entrar
+      </Button>
     </form>
   );
 }
@@ -1101,7 +1105,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 
 const HeavyComponent = dynamic(() => import('./heavy-component'), {
-  loading: () => <LoadingSpinner />,
+  loading: () => <Spinner />,
 });
 
 // ✅ BOM: Memoização quando necessário
@@ -1176,7 +1180,7 @@ import { AuthRequest } from '@/app/_entities/auth/model';
 import { PageHeader } from '@/app/_widgets/page-header/page-header';
 
 // 5. Imports de componentes compartilhados
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 
 // 6. Imports de utilitários

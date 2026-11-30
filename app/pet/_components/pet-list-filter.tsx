@@ -5,7 +5,7 @@ import { filterOptions } from '@/app/pet/_config/filter-options';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { buildSearchParamsPath } from '@/app/_lib/utils';
 import Combobox from '@/app/_components/ui/combobox';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { string, z } from 'zod';
@@ -72,9 +72,10 @@ export function PetListFilter() {
           <Button
             type='submit'
             className='w-full 2xl:min-w-40 2xl:max-w-40'
-            label='Pesquisar'
-            icon={<MagnifyingGlass size={24} />}
-          />
+          >
+            <MagnifyingGlass size={24} />
+            Pesquisar
+          </Button>
         </div>
       </form>
     </section>

@@ -81,8 +81,7 @@ app/
 │   └── page-footer/  # Footer with social links
 │
 ├── _components/      # Layer 3: Shared base UI components
-│   ├── ui/           # Button, Input, Combobox, BackButton, ImageSkeleton
-│   └── loading-spinner.tsx    # Generic loading spinner
+│   └── ui/           # Button, Input, Combobox, BackButton, Skeleton, ImageSkeleton, Spinner, Toaster
 │
 ├── _hooks/           # Shared custom hooks (use-scroll-top)
 ├── _lib/             # Pure utilities and providers (no entity dependencies)

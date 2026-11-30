@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { CheckCircle, XCircle, SignIn } from '@phosphor-icons/react';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import { useConfirmEmail } from '../_hooks/use-confirm-email';
 import { AxiosError } from 'axios';
 
@@ -97,11 +97,12 @@ export default function VerifyEmailContent() {
           <Button
             type='button'
             aria-label='Ir para login'
-            label='Ir para login'
             className='mt-8 w-full lg:w-72'
-            icon={<SignIn size={28} />}
             onClick={() => router.push('/auth/login')}
-          />
+          >
+            <SignIn size={28} />
+            Ir para login
+          </Button>
         </>
       )}
 
@@ -115,11 +116,12 @@ export default function VerifyEmailContent() {
           <Button
             type='button'
             aria-label='Ir para login'
-            label='Ir para login'
             className='mt-8 w-full lg:w-72'
-            icon={<SignIn size={28} />}
             onClick={() => router.push('/auth/login')}
-          />
+          >
+            <SignIn size={28} />
+            Ir para login
+          </Button>
         </>
       )}
     </div>

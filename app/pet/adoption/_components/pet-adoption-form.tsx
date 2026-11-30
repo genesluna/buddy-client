@@ -6,7 +6,7 @@ import {
   PaperPlaneRight,
   User,
 } from '@phosphor-icons/react/dist/ssr';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useForm } from 'react-hook-form';
 import { string, z } from 'zod';
@@ -87,12 +87,13 @@ export default function PetAdoptionForm({ petId }: AdoptionFormProps) {
       <Button
         type='submit'
         aria-label='Enviar solicitação'
-        label='Enviar solicitação'
         className='w-full lg:w-72'
-        icon={<PaperPlaneRight size={24} />}
         isLoading={isLoading}
         disabled={!isValid}
-      />
+      >
+        <PaperPlaneRight size={24} />
+        Enviar solicitação
+      </Button>
     </form>
   );
 }
