@@ -77,7 +77,7 @@ export default function PetAdoptionForm({ petId }: AdoptionFormProps) {
           className={`h-36 w-full resize-none rounded-2xl border py-3 pl-4 pr-4 text-lg text-content-200 ${
             errors.message?.message
               ? 'border-error'
-              : 'border-content-600 hover:border-accent focus:border-accent'
+              : 'border-content-600 hover:border-brand-600 focus:border-brand-600'
           } bg-content-600 focus:outline-none`}
           {...register('message')}
         ></textarea>

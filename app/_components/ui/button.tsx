@@ -44,11 +44,11 @@ export default function Button({
   const buttonClassName = cn(
     'text-md inline-flex h-[3.125rem] w-40 items-center justify-center gap-2 rounded-[1.25rem]',
     {
-      'border border-accent bg-transparent text-accent duration-300 hover:border-none hover:bg-secondary hover:text-white':
+      'border border-brand-600 bg-transparent text-brand-600 duration-300 hover:border-none hover:bg-brand-400 hover:text-white':
         outline && !isDisabled,
-      'bg-accent text-white duration-300 hover:bg-secondary': !outline && !isDisabled,
-      'border border-accent bg-transparent text-accent': outline && isDisabled,
-      'bg-accent text-white': !outline && isDisabled,
+      'bg-brand-600 text-white duration-300 hover:bg-brand-400': !outline && !isDisabled,
+      'border border-brand-600 bg-transparent text-brand-600': outline && isDisabled,
+      'bg-brand-600 text-white': !outline && isDisabled,
       'cursor-not-allowed opacity-70': isDisabled,
     },
     className
@@ -59,7 +59,7 @@ export default function Button({
       className={cn(
         'text-surface inline-block h-5 w-5 animate-spin rounded-full border-2 border-solid border-current border-e-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]',
         {
-          'text-accent': outline,
+          'text-brand-600': outline,
           'text-white': !outline,
         }
       )}

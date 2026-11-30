@@ -16,15 +16,15 @@ export default function PetError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <main className='from-primary to-content-500 grid min-h-screen place-content-center bg-gradient-to-b px-4'>
+    <main className='from-brand-50 to-content-500 grid min-h-screen place-content-center bg-gradient-to-b px-4'>
       <section className='text-center' role='alert'>
-        <h1 className='text-secondary text-7xl font-black'>
+        <h1 className='text-brand-400 text-7xl font-black'>
           Erro ao carregar pets
         </h1>
 
         <PawPrint
           size={64}
-          className='text-secondary mx-auto mt-8'
+          className='text-brand-400 mx-auto mt-8'
           weight='fill'
         />
 

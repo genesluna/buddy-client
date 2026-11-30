@@ -163,7 +163,7 @@ export default function RegisterForm() {
                   field.onChange(e.target.checked);
                 }}
                 disabled={isPending}
-                className='mt-1 h-5 w-5 cursor-pointer rounded border-content-200 accent-accent'
+                className='mt-1 h-5 w-5 cursor-pointer rounded border-content-200 accent-brand-600'
               />
             )}
           />
@@ -171,7 +171,7 @@ export default function RegisterForm() {
             Li e aceito os{' '}
             <Link
               href='/terms-of-service'
-              className='text-accent underline hover:text-secondary'
+              className='text-brand-600 underline hover:text-brand-400'
               target='_blank'
               rel='noopener noreferrer'
               prefetch={false}
@@ -181,7 +181,7 @@ export default function RegisterForm() {
             e a{' '}
             <Link
               href='/privacy-policy'
-              className='text-accent underline hover:text-secondary'
+              className='text-brand-600 underline hover:text-brand-400'
               target='_blank'
               rel='noopener noreferrer'
               prefetch={false}

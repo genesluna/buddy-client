@@ -16,13 +16,13 @@ export default function AuthError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <main className='grid min-h-screen place-content-center bg-gradient-to-b from-primary to-content-500 px-4'>
+    <main className='grid min-h-screen place-content-center bg-gradient-to-b from-brand-50 to-content-500 px-4'>
       <section className='text-center' role='alert'>
-        <h1 className='text-7xl font-black text-secondary'>
+        <h1 className='text-7xl font-black text-brand-400'>
           Erro de autenticação
         </h1>
 
-        <LockKey size={64} className='mx-auto mt-8 text-secondary' weight='fill' />
+        <LockKey size={64} className='mx-auto mt-8 text-brand-400' weight='fill' />
 
         <p className='mt-4 text-content-300'>
           Ocorreu um erro durante o processo de autenticação. Por favor, tente
