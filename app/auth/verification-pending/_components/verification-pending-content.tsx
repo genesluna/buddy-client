@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { EnvelopeSimple, PaperPlaneTilt, SignIn } from '@phosphor-icons/react';
 import { toast } from 'sonner';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useResendVerification } from '../_hooks/use-resend-verification';
 import { AxiosError } from 'axios';
@@ -98,23 +98,25 @@ export default function VerificationPendingContent() {
         <Button
           type='submit'
           aria-label='Reenviar email de verificação'
-          label='Reenviar email'
           className='w-full lg:w-72 lg:self-center'
-          icon={<PaperPlaneTilt size={28} />}
           isLoading={isPending}
           disabled={!isValid || isPending}
-        />
+        >
+          <PaperPlaneTilt size={28} />
+          Reenviar email
+        </Button>
       </form>
 
       <Button
         type='button'
         aria-label='Ir para login'
-        label='Ir para login'
         className='mt-4 w-full lg:w-72'
-        outline
-        icon={<SignIn size={28} />}
         onClick={() => router.push('/auth/login')}
-      />
+        variant='outline'
+      >
+        <SignIn size={28} />
+        Ir para login
+      </Button>
     </div>
   );
 }

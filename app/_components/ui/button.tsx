@@ -1,111 +1,88 @@
-import { ButtonHTMLAttributes, ReactElement } from 'react';
-import { IconProps } from '@phosphor-icons/react';
-import Link from 'next/link';
+import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { Slot } from 'radix-ui';
 import { cn } from '@/app/_lib/utils';
+import { Spinner } from '@/app/_components/ui/spinner';
 
-interface BaseButtonProps {
-  outline?: boolean;
-  className?: string;
-  label?: string;
-  icon?: ReactElement<IconProps>;
-  isLoading?: boolean;
-}
+// The base, `default`, `outline` and the `default` size use the app's measures instead of
+// shadcn's: its base sets text-sm and font-medium, which would shrink every button label, and
+// shrink-0, which made the side-by-side w-full buttons of the login form overflow at 1024px.
+const buttonVariants = cva(
+  'inline-flex items-center justify-center gap-2 duration-300 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-70 aria-disabled:cursor-not-allowed aria-disabled:opacity-70 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  {
+    variants: {
+      variant: {
+        default:
+          'bg-primary text-primary-foreground not-disabled:not-aria-disabled:hover:bg-brand-400',
+        outline:
+          'border border-primary bg-transparent text-primary not-disabled:not-aria-disabled:hover:border-transparent not-disabled:not-aria-disabled:hover:bg-brand-400 not-disabled:not-aria-disabled:hover:text-white',
+        ghost: 'not-disabled:not-aria-disabled:hover:bg-accent',
+        link: 'text-primary underline-offset-4 hover:underline',
+      },
+      size: {
+        default: 'h-[3.125rem] rounded-[1.25rem] px-5',
+        sm: 'h-8 gap-1.5 rounded-lg px-3 text-sm',
+        icon: 'size-10 rounded-full',
+        'icon-sm': 'size-7 rounded-lg',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'default',
+    },
+  }
+);
 
-interface ButtonAsButton
-  extends BaseButtonProps,
-    ButtonHTMLAttributes<HTMLButtonElement> {
-  href?: never;
-}
+type ButtonProps = React.ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> &
+  (
+    | { asChild?: false; isLoading?: boolean }
+    | { asChild: true; isLoading?: never; disabled?: never }
+  );
 
-interface ButtonAsLink extends BaseButtonProps {
-  href: string;
-  onClick?: never;
-  disabled?: never;
-  type?: never;
-}
-
-type ButtonProps = ButtonAsButton | ButtonAsLink;
-
-/**
- * Button component that renders as either a <button> or a Next.js <Link>.
- * Use `href` prop to render as a link with button styling.
- */
-export default function Button({
-  outline = false,
+function Button({
   className,
-  label,
-  icon,
+  variant = 'default',
+  size = 'default',
+  asChild = false,
   isLoading = false,
-  href,
+  disabled,
+  children,
   ...props
 }: ButtonProps) {
-  const isDisabled = isLoading || (props as ButtonAsButton).disabled;
-
-  const buttonClassName = cn(
-    'text-md inline-flex h-[3.125rem] w-40 items-center justify-center gap-2 rounded-[1.25rem]',
-    {
-      'border border-brand-600 bg-transparent text-brand-600 duration-300 hover:border-none hover:bg-brand-400 hover:text-white':
-        outline && !isDisabled,
-      'bg-brand-600 text-white duration-300 hover:bg-brand-400': !outline && !isDisabled,
-      'border border-brand-600 bg-transparent text-brand-600': outline && isDisabled,
-      'bg-brand-600 text-white': !outline && isDisabled,
-      'cursor-not-allowed opacity-70': isDisabled,
-    },
+  const classes = cn(
+    buttonVariants({ variant, size }),
+    isLoading && '[&>svg:not([data-slot=spinner])]:hidden',
     className
   );
 
-  const content = isLoading ? (
-    <div
-      className={cn(
-        'text-surface inline-block h-5 w-5 animate-spin rounded-full border-2 border-solid border-current border-e-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]',
-        {
-          'text-brand-600': outline,
-          'text-white': !outline,
-        }
-      )}
-      role='status'
-    >
-      <span className='!absolute !-m-px !h-px !w-px !overflow-hidden !whitespace-nowrap !border-0 !p-0 ![clip:rect(0,0,0,0)]'>
-        Loading...
-      </span>
-    </div>
-  ) : (
-    icon
-  );
-
-  // Render as Link when href is provided
-  if (href) {
-    // When loading, prevent navigation and indicate disabled state
-    if (isLoading) {
-      return (
-        <span
-          className={buttonClassName}
-          aria-disabled="true"
-          tabIndex={-1}
-          role="link"
-        >
-          {content}
-          {label}
-        </span>
-      );
-    }
-
+  if (asChild) {
     return (
-      <Link href={href} className={buttonClassName}>
-        {content}
-        {label}
-      </Link>
+      <Slot.Root
+        data-slot='button'
+        data-variant={variant}
+        data-size={size}
+        className={classes}
+        {...props}
+      >
+        {children}
+      </Slot.Root>
     );
   }
 
-  // Render as button
   return (
     <button
-      {...(props as ButtonHTMLAttributes<HTMLButtonElement>)}
-      className={buttonClassName}
+      data-slot='button'
+      data-variant={variant}
+      data-size={size}
+      className={classes}
+      disabled={disabled || isLoading}
+      {...props}
     >
-      {content}
-      {label}
+      {isLoading && <Spinner className='size-5' />}
+      {children}
     </button>
   );
 }
+
+export { Button, buttonVariants };

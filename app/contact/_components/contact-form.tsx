@@ -6,7 +6,7 @@ import {
   PaperPlaneRight,
   User,
 } from '@phosphor-icons/react/dist/ssr';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useForm } from 'react-hook-form';
 import { string, z } from 'zod';
@@ -74,12 +74,13 @@ export default function ContactForm() {
       <Button
         type='submit'
         aria-label='Enviar mensagem'
-        label='Enviar mensagem'
         className='w-full lg:w-72'
-        icon={<PaperPlaneRight size={28} />}
         isLoading={isLoading}
         disabled={!isValid}
-      />
+      >
+        <PaperPlaneRight size={28} />
+        Enviar mensagem
+      </Button>
     </form>
   );
 }

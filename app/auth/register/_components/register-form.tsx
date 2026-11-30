@@ -7,7 +7,7 @@ import {
   UserPlus,
 } from '@phosphor-icons/react/dist/ssr';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Input from '@/app/_components/ui/input';
 import { useRegister } from '../_hooks/use-register';
 import { useForm, Controller } from 'react-hook-form';
@@ -207,25 +207,27 @@ export default function RegisterForm() {
         <Button
           type='submit'
           aria-label='Criar conta'
-          label='Criar conta'
           className='w-full lg:w-72'
-          icon={<UserPlus size={28} />}
           isLoading={isPending}
           disabled={!isValid || isPending}
-        />
+        >
+          <UserPlus size={28} />
+          Criar conta
+        </Button>
         <Button
           type='button'
           aria-label='Já tenho uma conta'
-          label='Já tenho uma conta'
           className='mb-10 w-full lg:mb-auto lg:w-72'
-          outline
           disabled={isPending}
           onClick={() => {
             if (!isPending) {
               router.push('/auth/login');
             }
           }}
-        />
+          variant='outline'
+        >
+          Já tenho uma conta
+        </Button>
       </div>
     </form>
   );

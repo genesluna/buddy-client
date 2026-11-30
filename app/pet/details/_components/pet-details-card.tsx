@@ -4,7 +4,7 @@ import {
   PawPrintIcon,
 } from '@phosphor-icons/react/dist/ssr';
 import { birthDateToHumanReadableAge } from '@/app/_lib/utils';
-import Button from '@/app/_components/ui/button';
+import { Button } from '@/app/_components/ui/button';
 import Scale from '@/app/_assets/scale.svg';
 import { Pet } from '@/app/_entities/pet/model';
 import Image from 'next/image';
@@ -43,16 +43,14 @@ export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
         </div>
         <p className='text-content-300 mt-7'>{pet.description}</p>
         <div className='flex items-center justify-center'>
-          <Link
-            href={`/pet/adoption?id=${pet.id}&name=${pet.name}&gender=${pet.gender}`}
-          >
-            <Button
-              aria-label='Solicitar adoção'
-              label='Solicitar adoção'
-              className='mt-7 w-72'
-              icon={<PawPrintIcon size={24} />}
-            />
-          </Link>
+          <Button asChild className='mt-7 w-72'>
+            <Link
+              href={`/pet/adoption?${new URLSearchParams({ id: pet.id, name: pet.name, gender: pet.gender })}`}
+            >
+              <PawPrintIcon size={24} />
+              Solicitar adoção
+            </Link>
+          </Button>
         </div>
       </div>
     </div>
