@@ -127,7 +127,7 @@ describe('HorizontalLayout', () => {
     );
 
     const header = screen.getByRole('banner');
-    expect(header).toHaveClass('bg-accent');
+    expect(header).toHaveClass('bg-brand-600');
   });
 
   it('renders main element with children', () => {

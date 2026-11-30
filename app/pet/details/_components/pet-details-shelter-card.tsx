@@ -19,7 +19,7 @@ export default function PetDetailsShelterCard({ pet }: PetDetailsCardProps) {
         <span className='text-center text-content-300 sm:text-start'>
           {pet.shelterResponseCompact.nameShelter}
         </span>
-        <a href='#' className='mt-2 text-sm text-accent'>
+        <a href='#' className='mt-2 text-sm text-brand-600'>
           Página do abrigo
         </a>
       </div>

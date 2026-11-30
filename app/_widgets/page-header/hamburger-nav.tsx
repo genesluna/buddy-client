@@ -28,7 +28,7 @@ export default function HamburgerNav({
         id='hamburger'
         aria-label='Menu'
         aria-expanded={isOpen}
-        className='inline-flex items-center justify-center rounded-md p-2 text-white hover:bg-secondary hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white'
+        className='inline-flex items-center justify-center rounded-md p-2 text-white hover:bg-brand-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white'
       >
         <svg
           className='block h-8 w-8'
@@ -48,7 +48,7 @@ export default function HamburgerNav({
       </button>
 
       {isOpen && (
-        <div className='absolute right-0 top-0 z-20 flex w-screen flex-col justify-end space-y-3 rounded-2xl bg-accent pb-10 text-white shadow-lg duration-150 lg:hidden'>
+        <div className='absolute right-0 top-0 z-20 flex w-screen flex-col justify-end space-y-3 rounded-2xl bg-brand-600 pb-10 text-white shadow-lg duration-150 lg:hidden'>
           <button onClick={handleClick} className='relative ml-auto px-10 py-8'>
             <svg
               className='block h-8 w-8'
@@ -70,7 +70,7 @@ export default function HamburgerNav({
           {menuLinks.map(({ name, href }) => (
             <li
               key={name}
-              className='flex w-full justify-center py-4 capitalize hover:bg-secondary'
+              className='flex w-full justify-center py-4 capitalize hover:bg-brand-400'
             >
               <Link
                 href={href}

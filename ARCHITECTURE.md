@@ -442,7 +442,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           className={cn(
             'rounded-lg border border-gray-300 px-4 py-2',
-            'focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20',
+            'focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/20',
             error && 'border-error',
             className
           )}

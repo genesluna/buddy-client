@@ -30,14 +30,14 @@ export default function PetListCard({ pet }: PetCardProps) {
         <h3 className='text-md font-semibold'>{pet.name}</h3>
 
         <div className='mt-1 flex items-center gap-1'>
-          <CalendarBlank size={18} className='text-accent' />
+          <CalendarBlank size={18} className='text-brand-600' />
           <span className='text-sm'>
             {birthDateToHumanReadableAge(pet.birthDate)}
           </span>
         </div>
 
         <div className='mt-1 flex items-center gap-1'>
-          <MapPin size={18} className='text-accent' />
+          <MapPin size={18} className='text-brand-600' />
           <span className='text-sm'>{pet.location}</span>
         </div>
       </div>

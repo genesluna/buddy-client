@@ -65,14 +65,14 @@ describe('Button', () => {
     it('applies outline styles when outline prop is true', () => {
       render(<Button label="Outline" outline />);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('border-accent');
+      expect(button).toHaveClass('border-brand-600');
       expect(button).toHaveClass('bg-transparent');
     });
 
     it('applies solid styles when outline prop is false', () => {
       render(<Button label="Solid" />);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-accent');
+      expect(button).toHaveClass('bg-brand-600');
     });
 
     it('applies custom className', () => {
@@ -109,7 +109,7 @@ describe('Button', () => {
     it('applies outline spinner styles when outline and loading', () => {
       render(<Button label="Loading" outline isLoading />);
       const spinner = screen.getByRole('status');
-      expect(spinner).toHaveClass('text-accent');
+      expect(spinner).toHaveClass('text-brand-600');
     });
 
     it('applies solid spinner styles when not outline and loading', () => {
@@ -129,13 +129,13 @@ describe('Button', () => {
     it('applies button styling to link', () => {
       render(<Button label="Link" href="/test" />);
       const link = screen.getByRole('link');
-      expect(link).toHaveClass('bg-accent');
+      expect(link).toHaveClass('bg-brand-600');
     });
 
     it('applies outline styling to link', () => {
       render(<Button label="Link" href="/test" outline />);
       const link = screen.getByRole('link');
-      expect(link).toHaveClass('border-accent');
+      expect(link).toHaveClass('border-brand-600');
     });
 
     it('applies custom className to link', () => {

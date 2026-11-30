@@ -79,7 +79,7 @@ const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
             'text-md flex cursor-pointer items-center justify-between rounded-2xl border bg-content-600 px-5 py-3 text-content-200',
             {
               'border-error': errorMessage,
-              'border-content-600 hover:border-accent focus:border-accent':
+              'border-content-600 hover:border-brand-600 focus:border-brand-600':
                 !errorMessage,
             }
           )}
@@ -98,7 +98,7 @@ const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
 
         <div
           className={cn(
-            'absolute z-10 mt-2 w-full rounded-2xl border border-accent bg-white',
+            'absolute z-10 mt-2 w-full rounded-2xl border border-brand-600 bg-white',
             {
               flex: isOpen,
               hidden: !isOpen,
@@ -112,7 +112,7 @@ const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
                   type='button'
                   aria-label={option}
                   value={option}
-                  className='w-full cursor-pointer rounded-xl bg-transparent p-2 text-left text-content-200 duration-300 hover:bg-secondary hover:text-white'
+                  className='w-full cursor-pointer rounded-xl bg-transparent p-2 text-left text-content-200 duration-300 hover:bg-brand-400 hover:text-white'
                   onClick={() => {
                     handleSelectOption(option);
                   }}

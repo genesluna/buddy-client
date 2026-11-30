@@ -17,18 +17,18 @@ interface PetDetailsCardProps {
 export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
   return (
     <div className='min-h-[480px] w-full rounded-[1.875rem] bg-white px-10 py-7.5 xl:-mt-17.25'>
-      <h1 className='text-accent text-lg font-semibold md:text-xl lg:text-2xl'>
+      <h1 className='text-brand-600 text-lg font-semibold md:text-xl lg:text-2xl'>
         {pet?.name}
       </h1>
       <div>
         <div className='mt-10 flex items-center gap-1'>
-          <CalendarBlankIcon size={18} className='text-accent' weight='bold' />
+          <CalendarBlankIcon size={18} className='text-brand-600' weight='bold' />
           <span className='text-content-300 ms-2'>
             {birthDateToHumanReadableAge(pet.birthDate)}
           </span>
         </div>
         <div className='mt-5 flex items-center gap-1'>
-          <MapPinIcon size={18} className='text-accent' weight='bold' />
+          <MapPinIcon size={18} className='text-brand-600' weight='bold' />
           <span className='text-content-300 ms-2'>{pet.location}</span>
         </div>
         <div className='mt-5 flex items-center gap-1'>
@@ -37,7 +37,7 @@ export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
             width={18}
             height={18}
             alt='scale icon'
-            className='text-accent'
+            className='text-brand-600'
           />
           <span className='text-content-300 ms-2'>{pet.weight} kg</span>
         </div>

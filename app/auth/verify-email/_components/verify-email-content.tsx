@@ -71,12 +71,12 @@ export default function VerifyEmailContent() {
       {status === 'loading' && (
         <>
           <div
-            className='mb-6 h-16 w-16 animate-spin rounded-full border-4 border-solid border-accent border-e-transparent'
+            className='mb-6 h-16 w-16 animate-spin rounded-full border-4 border-solid border-brand-600 border-e-transparent'
             role='status'
           >
             <span className='sr-only'>Verificando...</span>
           </div>
-          <h1 className='text-2xl font-bold text-accent sm:text-3xl'>
+          <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Verificando seu email...
           </h1>
           <p className='mt-2 text-content-300'>
@@ -88,7 +88,7 @@ export default function VerifyEmailContent() {
       {status === 'success' && (
         <>
           <CheckCircle size={64} className='mb-6 text-success' weight='fill' />
-          <h1 className='text-2xl font-bold text-accent sm:text-3xl'>
+          <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Email verificado!
           </h1>
           <p className='mt-2 text-content-300'>
@@ -108,7 +108,7 @@ export default function VerifyEmailContent() {
       {status === 'error' && (
         <>
           <XCircle size={64} className='mb-6 text-error' weight='fill' />
-          <h1 className='text-2xl font-bold text-accent sm:text-3xl'>
+          <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Erro na verificação
           </h1>
           <p className='mt-2 text-content-300'>{errorMessage}</p>

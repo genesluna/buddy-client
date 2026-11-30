@@ -4,14 +4,15 @@
   /* Font Family */
   --font-sans: ui-sans-serif, system-ui, sans-serif;
 
-  /* Custom Colors from theme-colors.ts */
   --color-transparent: transparent;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-primary: #EEF7FF;
-  --color-secondary: #7AB2B2;
-  --color-terciary: #CDE8E5;
-  --color-accent: #4D869C;
+
+  /* Brand colors. Not primary/secondary/accent: shadcn/ui owns those names. */
+  --color-brand-50: #EEF7FF;
+  --color-brand-200: #CDE8E5;
+  --color-brand-400: #7AB2B2;
+  --color-brand-600: #4D869C;
 
   /* Content colors */
   --color-content-100: #ffffff;

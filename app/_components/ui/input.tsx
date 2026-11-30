@@ -26,7 +26,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               'text-content-20 h-14 w-full rounded-2xl border bg-content-600 py-3 pl-14 pr-4 text-lg focus:outline-none',
               {
                 'border-error': errorMessage,
-                'border-content-600 hover:border-accent focus:border-accent':
+                'border-content-600 hover:border-brand-600 focus:border-brand-600':
                   !errorMessage,
               }
             )}

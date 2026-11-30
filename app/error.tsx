@@ -16,11 +16,11 @@ export default function GlobalError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <main className='grid min-h-screen place-content-center bg-gradient-to-b from-primary to-content-500 px-4'>
+    <main className='grid min-h-screen place-content-center bg-gradient-to-b from-brand-50 to-content-500 px-4'>
       <section className='text-center' role='alert'>
-        <h1 className='text-9xl font-black text-secondary'>Oops!</h1>
+        <h1 className='text-9xl font-black text-brand-400'>Oops!</h1>
 
-        <SmileySad size={64} className='mx-auto mt-8 text-secondary' weight='fill' />
+        <SmileySad size={64} className='mx-auto mt-8 text-brand-400' weight='fill' />
 
         <p className='mt-4 text-content-300'>
           Algo deu errado. Por favor, tente novamente.

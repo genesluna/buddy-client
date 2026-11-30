@@ -13,7 +13,7 @@ export function PageHeader() {
   ];
 
   return (
-    <header className='h-60 w-full rounded-b-4xl bg-accent'>
+    <header className='h-60 w-full rounded-b-4xl bg-brand-600'>
       <div className='mx-auto grid w-[90%] max-w-[83.3125rem] grid-cols-8 items-center gap-4 pb-7 pt-1 sm:w-[80%]'>
         <Link
           href='/'

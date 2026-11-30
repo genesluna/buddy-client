@@ -10,7 +10,7 @@ export default function HorizontalLayout({
 }) {
   return (
     <div className='flex min-h-screen w-full flex-col justify-center bg-white lg:flex-row'>
-      <header className='relative w-full items-center justify-center rounded-b-4xl bg-accent py-2 lg:flex lg:w-[44.5%] lg:rounded-bl-none lg:rounded-br-4xl lg:rounded-tr-4xl'>
+      <header className='relative w-full items-center justify-center rounded-b-4xl bg-brand-600 py-2 lg:flex lg:w-[44.5%] lg:rounded-bl-none lg:rounded-br-4xl lg:rounded-tr-4xl'>
         <BackButton />
 
         <Link

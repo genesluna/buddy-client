@@ -13,7 +13,7 @@ export default async function AdoptionPage({ searchParams }: AdoptionPageProps) 
   const { id, name, gender } = await searchParams;
   return (
     <HorizontalLayout>
-      <h1 className='text-3xl font-bold text-accent sm:text-4xl'>{`Adote ${
+      <h1 className='text-3xl font-bold text-brand-600 sm:text-4xl'>{`Adote ${
         gender === 'Macho' ? 'o' : 'a'
       } ${name}`}</h1>
       <p className='mt-2 max-w-[467px] text-content-300 sm:text-lg'>
