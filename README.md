@@ -50,7 +50,7 @@ cp .env.example .env.local
 ### Variáveis de Ambiente
 
 ```env
-NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api
+NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api/v1
 ```
 
 ### Comandos
