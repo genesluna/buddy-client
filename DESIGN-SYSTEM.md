@@ -83,7 +83,7 @@ O `<body>` tem um degradê vertical de `--background-start-rgb` (`#EEF7FF`) até
 
 ## Ícones
 
-Phosphor Icons (`@phosphor-icons/react`). No `Button`, o ícone vai como filho, antes do texto. O `Input` recebe o ícone na prop `icon`.
+Phosphor Icons (`@phosphor-icons/react`). No `Button`, o ícone vai como filho, antes do texto. Nos campos, o ícone vai dentro de um `InputGroupAddon`, com `size={28}` e `text-content-200/75`.
 
 ## Componentes base
 
@@ -92,8 +92,12 @@ Ficam em `app/_components/ui/`. Use estes antes de criar um novo.
 | Componente | Arquivo | Resumo |
 |---|---|---|
 | `Button` | `button.tsx` | Do shadcn. `variant`: `default` (sólido, `brand-600`), `outline`, `ghost`, `link`. `size`: `default` (50 px de altura), `sm`, `icon`, `icon-sm`. Texto e ícone vão como filhos: `<Button><SignIn size={28} /> Entrar</Button>`. Para link, use `asChild`: `<Button asChild><Link href='/'>Início</Link></Button>`. Tem `isLoading`, que troca os ícones pelo `Spinner` e desabilita o botão (não funciona com `asChild`). |
-| `Input` | `input.tsx` | Campo de texto com rótulo e ícone opcional. |
-| `Combobox` | `combobox.tsx` | Lista de opções com rótulo e mensagem de erro. |
+| `Field`, `FieldLabel`, `FieldError` | `field.tsx` | Do shadcn. Junta rótulo, campo e erro. Marque o erro no campo (`aria-invalid`), não no `Field`: o `data-invalid` do `Field` pinta tudo de vermelho. O `FieldError` só aparece quando tem texto e já tem `role='alert'`. |
+| `Input` | `input.tsx` | Do shadcn, com as medidas do app (56 px de altura, fundo `content-600`, borda `brand-600` no hover e no foco, vermelha com `aria-invalid`). |
+| `InputGroup`, `InputGroupAddon`, `InputGroupInput` | `input-group.tsx` | Do shadcn. Campo com ícone à esquerda. O ícone fica a 16 px da borda e o texto a 57 px, como no campo antigo. |
+| `Textarea` | `textarea.tsx` | Do shadcn, com as mesmas cores e bordas do `Input`. |
+| `Checkbox` | `checkbox.tsx` | Do shadcn (Radix). Marcado, fica `brand-600` com o visto branco. Funciona com espaço e com clique no rótulo. Ligue no react-hook-form com `Controller`. |
+| `Select` | `select.tsx` | Do shadcn (Radix). Lista que abre embaixo do campo, com borda `brand-600`. Funciona pelo teclado. O Radix não aceita item com valor vazio: para "Todos", use um valor próprio e troque por `''` no `onValueChange`. O `SelectValue` não repassa `className`: ponha o tamanho do texto no `SelectTrigger`. |
 | `BackButton` | `back-button.tsx` | Botão de voltar das telas de autenticação. É um `Button` `ghost` `icon`, então funciona pelo teclado. |
 | `Skeleton` | `skeleton.tsx` | Do shadcn. Bloco cinza que pulsa enquanto o conteúdo carrega. |
 | `ImageSkeleton` | `image-skeleton.tsx` | `Skeleton` com o desenho de uma imagem, para fotos que ainda carregam. |
@@ -106,7 +110,7 @@ A configuração fica em `components.json` (base Radix). Para adicionar um compo
 Depois de cada `add`, confira antes do commit:
 
 - O componente gerado importa `cn` do pacote `cn`. Troque por `import { cn } from '@/app/_lib/utils'` e não deixe o pacote `cn` no `package.json`. Assim, todos os componentes juntam classes do mesmo jeito.
-- Alguns componentes puxam o `Button` ou o `Input` do shadcn (por exemplo, `dialog`, `sheet`, `alert-dialog`). Não aceite a sobrescrita do `button.tsx`: ele já é o do shadcn, ajustado às medidas do app. O `input.tsx` ainda é feito à mão e migra no PR próprio dos campos.
+- Alguns componentes puxam o `Button` ou o `Input` do shadcn (por exemplo, `dialog`, `sheet`, `alert-dialog`). Não aceite a sobrescrita de nenhum arquivo que já existe em `app/_components/ui/` (`button`, `input`, `input-group`, `textarea`, `label`, `field`, `checkbox`, `select` e os outros): eles já são os do shadcn, ajustados às medidas do app. Se o `add` sobrescrever, devolva a versão do git.
 - Tire dependências que o app não usa (por exemplo, o `next-themes` que vem com o Sonner).
 
 Os componentes do shadcn usam ícones do Lucide (`lucide-react`). O resto do app usa o Phosphor.

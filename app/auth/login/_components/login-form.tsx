@@ -7,7 +7,12 @@ import {
 } from '@phosphor-icons/react/dist/ssr';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/app/_components/ui/input-group';
 import { useLogin } from '../_hooks/use-login';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
@@ -74,36 +79,48 @@ export default function LoginForm() {
       onSubmit={handleSubmit(handleLogin)}
       className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
     >
-      <Input
-        id='email'
-        placeholder='Email'
-        type='email'
-        autoComplete='email'
-        className='w-full max-w-[467px]'
-        icon={<EnvelopeIcon size={28} className='text-content-200/75' />}
-        errorMessage={errors.email?.message}
-        disabled={isPending}
-        {...emailRegister}
-        onChange={(e) => {
-          clearApiError();
-          emailRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='password'
-        placeholder='Senha'
-        type='password'
-        autoComplete='current-password'
-        className='w-full max-w-[467px]'
-        icon={<LockSimpleIcon size={28} className='text-content-200/75' />}
-        errorMessage={errors.password?.message}
-        disabled={isPending}
-        {...passwordRegister}
-        onChange={(e) => {
-          clearApiError();
-          passwordRegister.onChange(e);
-        }}
-      />
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <EnvelopeIcon size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='email'
+            placeholder='Email'
+            type='email'
+            autoComplete='email'
+            disabled={isPending}
+            {...emailRegister}
+            onChange={(e) => {
+              clearApiError();
+              emailRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.email?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.email?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <LockSimpleIcon size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='password'
+            placeholder='Senha'
+            type='password'
+            autoComplete='current-password'
+            disabled={isPending}
+            {...passwordRegister}
+            onChange={(e) => {
+              clearApiError();
+              passwordRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.password?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.password?.message}</FieldError>
+      </Field>
 
       {apiError && (
         <p className='text-center text-sm text-error' role='alert' aria-live='polite'>

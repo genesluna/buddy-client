@@ -81,7 +81,7 @@ app/
 │   └── page-footer/  # Footer with social links
 │
 ├── _components/      # Layer 3: Shared base UI components
-│   └── ui/           # Button, Input, Combobox, BackButton, Skeleton, ImageSkeleton, Spinner, Toaster
+│   └── ui/           # shadcn/ui: Button, Field, Input, InputGroup, Textarea, Checkbox, Select, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton
 │
 ├── _hooks/           # Shared custom hooks (use-scroll-top)
 ├── _lib/             # Pure utilities and providers (no entity dependencies)

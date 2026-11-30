@@ -119,3 +119,10 @@ body {
     rgb(var(--background-end-rgb))
   ) rgb(var(--background-start-rgb));
 }
+
+/* Radix (Select, Dialog) hides the scrollbar while open and makes up for it with margin-right on
+   body. The body's w-full keeps it at 100% width, so the page grew and shifted by the scrollbar
+   width; width: auto lets the margin work. */
+body[data-scroll-locked] {
+  width: auto;
+}

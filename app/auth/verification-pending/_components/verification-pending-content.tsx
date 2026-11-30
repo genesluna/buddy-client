@@ -5,7 +5,12 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { EnvelopeSimple, PaperPlaneTilt, SignIn } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Button } from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/app/_components/ui/input-group';
 import { useResendVerification } from '../_hooks/use-resend-verification';
 import { AxiosError } from 'axios';
 import { useForm } from 'react-hook-form';
@@ -77,17 +82,23 @@ export default function VerificationPendingContent() {
         onSubmit={handleSubmit(handleResend)}
         className='mt-8 flex w-full flex-col gap-4'
       >
-        <Input
-          id='email'
-          placeholder='Seu email'
-          type='email'
-          autoComplete='email'
-          className='w-full'
-          icon={<EnvelopeSimple size={28} className='text-content-200/75' />}
-          errorMessage={errors.email?.message}
-          disabled={isPending}
-          {...register('email')}
-        />
+        <Field className='w-full'>
+          <InputGroup>
+            <InputGroupAddon>
+              <EnvelopeSimple size={28} className='text-content-200/75' />
+            </InputGroupAddon>
+            <InputGroupInput
+              id='email'
+              placeholder='Seu email'
+              type='email'
+              autoComplete='email'
+              disabled={isPending}
+              {...register('email')}
+              aria-invalid={!!errors.email?.message}
+            />
+          </InputGroup>
+          <FieldError>{errors.email?.message}</FieldError>
+        </Field>
 
         {apiError && (
           <p className='text-center text-sm text-error' role='alert' aria-live='polite'>

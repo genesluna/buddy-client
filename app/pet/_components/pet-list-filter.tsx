@@ -4,9 +4,16 @@ import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr';
 import { filterOptions } from '@/app/pet/_config/filter-options';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { buildSearchParamsPath } from '@/app/_lib/utils';
-import Combobox from '@/app/_components/ui/combobox';
 import { Button } from '@/app/_components/ui/button';
-import { useForm } from 'react-hook-form';
+import { Field, FieldLabel } from '@/app/_components/ui/field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/app/_components/ui/select';
+import { Controller, useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { string, z } from 'zod';
 
@@ -17,21 +24,67 @@ const filterSchema = z.object({
   weightRange: string(),
 });
 
+type FilterData = z.infer<typeof filterSchema>;
+
+// Radix Select reserves the empty string for "no value", so the "Todos" item needs a
+// value of its own; it maps back to '' (no filter) in the form.
+const ALL_OPTION = '__all__';
+
 export function PetListFilter() {
-  const { register, handleSubmit } = useForm<FilterData>({
+  const { control, handleSubmit } = useForm<FilterData>({
     mode: 'onChange',
     criteriaMode: 'all',
     resolver: zodResolver(filterSchema),
+    defaultValues: { species: '', gender: '', ageRange: '', weightRange: '' },
   });
 
   const router = useRouter();
-
-  type FilterData = z.infer<typeof filterSchema>;
 
   function handleFilter(filterData: FilterData) {
     const searchParamsPath = buildSearchParamsPath('/', filterData);
 
     router.push(searchParamsPath);
+  }
+
+  function renderFilter(filter: (typeof filterOptions)[number]) {
+    const triggerId = `filter-${filter.name}`;
+
+    return (
+      <Field key={filter.name} className='w-full gap-0'>
+        <FieldLabel htmlFor={triggerId} className='ms-2 leading-6'>
+          {filter.label}
+        </FieldLabel>
+        <Controller
+          name={filter.name as keyof FilterData}
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={(value) =>
+                field.onChange(value === ALL_OPTION ? '' : value)
+              }
+            >
+              <SelectTrigger
+                id={triggerId}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                className='text-sm sm:text-base'
+              >
+                <SelectValue placeholder={filter.placeHolder} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_OPTION}>Todos</SelectItem>
+                {filter.options.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </Field>
+    );
   }
 
   return (
@@ -42,32 +95,10 @@ export function PetListFilter() {
       >
         <div className='2xl-gap-6 flex h-full w-full flex-col items-end justify-between gap-3 md:gap-3 lg:gap-4 xl:gap-5 2xl:flex-row'>
           <div className='2xl-gap-6 flex w-full gap-3 md:gap-3 lg:gap-4 xl:gap-5'>
-            {filterOptions.slice(0, 2).map((filter, index) => (
-              <Combobox
-                key={index}
-                className='w-full'
-                placeholderClassName=' text-sm sm:text-base'
-                id={filter.name}
-                label={filter.label}
-                placeHolder={filter.placeHolder}
-                options={filter.options}
-                {...register(filter.name as keyof FilterData)}
-              />
-            ))}
+            {filterOptions.slice(0, 2).map(renderFilter)}
           </div>
           <div className='2xl-gap-6 flex w-full gap-3 md:gap-3 lg:gap-4 xl:gap-5'>
-            {filterOptions.slice(2, 4).map((filter, index) => (
-              <Combobox
-                key={index}
-                className='w-full'
-                placeholderClassName='text-sm sm:text-base'
-                id={filter.name}
-                label={filter.label}
-                placeHolder={filter.placeHolder}
-                options={filter.options}
-                {...register(filter.name as keyof FilterData)}
-              />
-            ))}
+            {filterOptions.slice(2, 4).map(renderFilter)}
           </div>
           <Button
             type='submit'
