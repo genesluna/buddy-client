@@ -25,7 +25,7 @@ O **Buddy** é uma aplicação web de adoção de animais de estimação que con
 ### Variáveis de Ambiente
 
 ```env
-NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api
+NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api/v1
 ```
 
 ---

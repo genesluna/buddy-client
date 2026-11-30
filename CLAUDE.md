@@ -25,7 +25,7 @@ Useful paths inside that repo:
 Two gotchas that cost time:
 
 - Controllers map to `/v1/...`, and `application-local.yml` sets `server.servlet.context-path: /api`. So the full path is `/api/v1/...`, which is why `NEXT_PUBLIC_API_URL` already ends in `/api/v1`.
-- The deployed backend does not always match `application-local.yml`. Verify the live behaviour with curl before blaming the client. Example: `curl -s -o /dev/null -w "%{http_code}" -H "Origin: http://localhost:3000" "$NEXT_PUBLIC_API_URL/pets"`. A 403 with body `Invalid CORS request` means the origin is not on the backend allowlist.
+- The deployed backend does not always match `application-local.yml`. Verify the live behaviour with curl before blaming the client. Example: `curl -s -o /dev/null -w "%{http_code}" -H "Origin: http://localhost:3000" "$NEXT_PUBLIC_API_URL/pets"`. A 403 with body `Invalid CORS request` means the origin is not on the backend allowlist. The app goes through the `/backend` proxy (see Environment Variables), but the proxy forwards the browser's `Origin`, so this check still applies to it.
 
 ## Commands
 
@@ -135,6 +135,8 @@ Underscore-prefixed folders are private and not treated as routes by Next.js.
 ### Environment Variables
 
 - `NEXT_PUBLIC_API_URL` - Backend API base URL, including the `/api/v1` suffix
+
+The browser never calls the API directly. `next.config.mjs` rewrites `/backend/*` on the front's own origin to `NEXT_PUBLIC_API_URL`, and swaps the variable for `/backend` in the bundle. This runs in every environment (local, preview, production), because the API's auth cookies are `SameSite=Strict` and the browser drops them when the API is another site. So API calls only work from the browser: server code would get the relative `/backend` path. The proxy forwards the browser's `Origin` header, so the front's origin must stay on the backend CORS allowlist: an origin missing from it gets `403 Invalid CORS request` on POSTs such as login.
 
 Local development needs a `.env.local` file (gitignored). Copy `.env.example` and fill it in.
 
