@@ -24,7 +24,7 @@ export default function PetDetails({ petId }: { petId: string }) {
 
   return (
     <div className='flex w-full flex-col gap-6 pb-20 xl:flex-row'>
-      <div className='mt-[-4.3125rem] flex w-auto max-w-[821px] basis-[63%] flex-col items-start gap-7 rounded-[1.875rem] bg-white p-6 2xl:h-[552px] 2xl:flex-row'>
+      <div className='mt-[-2.25rem] md:mt-[-4.3125rem] flex w-auto max-w-[821px] basis-[63%] flex-col items-start gap-7 rounded-[1.875rem] bg-white p-6 2xl:h-[552px] 2xl:flex-row'>
         <PetDetailsImgageGallery pet={data![0]} />
       </div>
 

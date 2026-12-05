@@ -91,7 +91,7 @@ export default function RegisterForm() {
     <form
       noValidate
       onSubmit={handleSubmit(handleRegister)}
-      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
+      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
       <Field className='w-full max-w-[467px]'>
         <InputGroup>
@@ -178,7 +178,7 @@ export default function RegisterForm() {
         <FieldError>{errors.confirmPassword?.message}</FieldError>
       </Field>
 
-      <div className='flex flex-col gap-2'>
+      <div className='flex flex-col gap-1'>
         <div className='flex items-start gap-3'>
           <Controller
             name='termsOfUserConsent'
@@ -222,7 +222,7 @@ export default function RegisterForm() {
             </Link>
           </label>
         </div>
-        <FieldError>{errors.termsOfUserConsent?.message}</FieldError>
+        <FieldError className='ms-7'>{errors.termsOfUserConsent?.message}</FieldError>
       </div>
 
       {apiError && (

@@ -47,7 +47,7 @@ export default function PetAdoptionForm({ petId }: AdoptionFormProps) {
   return (
     <form
       onSubmit={handleSubmit(handleAdoption)}
-      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
+      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
       <input id='id' type='hidden' value={petId} {...register('id')} />
 

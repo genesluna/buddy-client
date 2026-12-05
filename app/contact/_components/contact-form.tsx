@@ -42,7 +42,7 @@ export default function ContactForm() {
   return (
     <form
       onSubmit={handleSubmit(handleContact)}
-      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
+      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
       <Field className='w-full max-w-[467px]'>
         <InputGroup>

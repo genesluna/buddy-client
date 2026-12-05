@@ -19,7 +19,7 @@ describe('PetListFilter', () => {
   });
 
   it('labels each filter', () => {
-    render(<PetListFilter />);
+    render(<PetListFilter searchParams={{}} />);
 
     for (const label of ['Espécie', 'Sexo', 'Idade', 'Peso']) {
       expect(screen.getByRole('combobox', { name: label })).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('PetListFilter', () => {
 
   it('pushes the chosen filters to the URL', async () => {
     const user = userEvent.setup();
-    render(<PetListFilter />);
+    render(<PetListFilter searchParams={{}} />);
 
     await choose(user, 'Espécie', 'Cão');
     await choose(user, 'Sexo', 'Fêmea');
@@ -43,7 +43,7 @@ describe('PetListFilter', () => {
 
   it('clears a filter when "Todos" is chosen', async () => {
     const user = userEvent.setup();
-    render(<PetListFilter />);
+    render(<PetListFilter searchParams={{}} />);
 
     await choose(user, 'Espécie', 'Cão');
     await choose(user, 'Espécie', 'Todos');
@@ -54,5 +54,131 @@ describe('PetListFilter', () => {
     });
     expect(mockPush.mock.calls[0][0]).not.toContain('species');
     expect(mockPush.mock.calls[0][0]).not.toContain('__all__');
+  });
+
+  it('shows "Todos" on every filter when the URL has no filters', () => {
+    render(<PetListFilter searchParams={{}} />);
+
+    for (const label of ['Espécie', 'Sexo', 'Idade', 'Peso']) {
+      expect(screen.getByRole('combobox', { name: label })).toHaveTextContent('Todos');
+    }
+  });
+
+  it('starts from the filters in the URL and keeps them on the next search', async () => {
+    const user = userEvent.setup();
+    render(<PetListFilter searchParams={{ species: 'Gato', gender: 'Fêmea' }} />);
+
+    expect(screen.getByRole('combobox', { name: 'Espécie' })).toHaveTextContent('Gato');
+    expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Fêmea');
+
+    await choose(user, 'Peso', '0-5 kg');
+    await user.click(screen.getByRole('button', { name: /Pesquisar/ }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(
+        `/?${new URLSearchParams({ species: 'Gato', gender: 'Fêmea', weightRange: '0-5 kg' })}`
+      );
+    });
+  });
+
+  it('resyncs with the URL when the search params change', () => {
+    const { rerender } = render(<PetListFilter searchParams={{ species: 'Gato' }} />);
+
+    rerender(<PetListFilter searchParams={{ species: 'Cão' }} />);
+
+    expect(screen.getByRole('combobox', { name: 'Espécie' })).toHaveTextContent('Cão');
+  });
+
+  it('opens and closes the filter panel from the mobile button', async () => {
+    const user = userEvent.setup();
+    render(<PetListFilter searchParams={{}} />);
+
+    const toggle = screen.getByRole('button', { name: 'Filtros' });
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).toHaveClass('hidden');
+    expect(panel).toContainElement(screen.getByRole('combobox', { name: 'Espécie' }));
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).not.toHaveClass('hidden');
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).toHaveClass('hidden');
+  });
+
+  it('counts the filters applied in the URL on the mobile button', () => {
+    render(<PetListFilter searchParams={{ species: 'Gato', weightRange: '0-5 kg' }} />);
+
+    expect(screen.getByRole('button', { name: 'Filtros (2)' })).toBeInTheDocument();
+  });
+
+  it('closes the mobile panel and returns focus to its button after searching', async () => {
+    const user = userEvent.setup();
+    render(<PetListFilter searchParams={{}} />);
+
+    const toggle = screen.getByRole('button', { name: 'Filtros' });
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: /Pesquisar/ }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalled();
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('keeps edits made while a submitted search is still loading', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PetListFilter searchParams={{}} />);
+
+    await choose(user, 'Espécie', 'Cão');
+    await user.click(screen.getByRole('button', { name: /Pesquisar/ }));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalled();
+    });
+    await choose(user, 'Sexo', 'Fêmea');
+
+    rerender(<PetListFilter searchParams={{ species: 'Cão' }} />);
+
+    expect(screen.getByRole('combobox', { name: 'Espécie' })).toHaveTextContent('Cão');
+    expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Fêmea');
+  });
+
+  it('drops unsubmitted edits when the URL changes only in params outside the form', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PetListFilter searchParams={{ species: 'Gato', page: 2 }} />);
+
+    await user.click(screen.getByRole('button', { name: /Pesquisar/ }));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(`/?${new URLSearchParams({ species: 'Gato' })}`);
+    });
+    rerender(<PetListFilter searchParams={{ species: 'Gato' }} />);
+    await choose(user, 'Sexo', 'Fêmea');
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    rerender(<PetListFilter searchParams={{ species: 'Gato', page: 2 }} />);
+
+    expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Todos');
+  });
+
+  it('resyncs when Back lands on the values of a search that is still loading', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PetListFilter searchParams={{}} />);
+
+    await choose(user, 'Espécie', 'Cão');
+    await user.click(screen.getByRole('button', { name: /Pesquisar/ }));
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalled();
+    });
+    await choose(user, 'Sexo', 'Fêmea');
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    rerender(<PetListFilter searchParams={{ species: 'Cão' }} />);
+
+    expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Todos');
   });
 });
