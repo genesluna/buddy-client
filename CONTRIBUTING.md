@@ -118,8 +118,8 @@ A cada push na `main`, o GitHub Actions cria sozinho a tag `vX.Y.Z` e uma releas
 - Teste seu código antes de enviar uma pull request.
 - Respeite o código de conduta do projeto.
 - Participe das discussões e revisões de código.
-- Exclua a branch feature ou fix após o merge na develop.
-- Não exclua a branch develop após o merge na main.
+- O GitHub apaga sozinho a branch feature ou fix depois do merge (opção "Automatically delete head branches"). Para recuperar uma, use o botão "Restore branch" na pull request.
+- A develop e a main não somem no merge: os rulesets delas proíbem apagar a branch.
 
 ## Recursos Adicionais
 
