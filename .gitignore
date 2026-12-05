@@ -21,7 +21,6 @@
 *.pem
 /.docs/
 /.egm/
-/docs/
 
 # debug
 npm-debug.log*

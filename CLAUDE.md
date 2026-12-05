@@ -41,7 +41,7 @@ This repository uses the [Elephant-Goldfish Model](https://github.com/google/ele
 - Every time you ask the user to run an EGM skill, at any step, hand over the command ready to paste, with the text that moment needs. For `/egm:egm-brainstorm` and `/egm:egm-lite`: the goal, the files and folders in scope, the decisions already made, what is out of scope, and the design path `docs/designs/<topic>.md`. For `/egm:egm-review`: the design path and the list of context files. For `/egm:egm-resolve` and `/egm:egm-drift-report`: the report or folder path.
 - Briefs, drafts and review reports stay in the gitignored artifact directory below. Only the final design goes to `docs/designs/`.
 - When the code stops matching a design, update the design in the same PR.
-- At the end of every PR that needed an EGM step, before the push, ask the user to run `/egm:egm-drift-report` over that PR's design and the `README.md` of every folder the PR touched (give the command ready to paste, with those paths). When the README or design is wrong, fix it in the same PR. When the code is wrong, fix it or add it to `KNOWN-ISSUES.md`.
+- At the end of every PR that needed an EGM step, after every review and right before the push (a review can still change the code and make the report stale), ask the user to run `/egm:egm-drift-report` over that PR's design and the `README.md` of every folder the PR touched (give the command ready to paste, with those paths). When the README or design is wrong, fix it in the same PR. When the code is wrong, fix it or add it to `KNOWN-ISSUES.md`.
 - Each folder with code has a `README.md` contract (interface, invariants, side effects), first written with `/egm:egm-bootstrap`. A PR that changes one of those updates that README. Invariants list only behaviour other code relies on. Wrong behaviour never goes there.
 - `KNOWN-ISSUES.md` lists behaviour that is wrong today, by folder. Read the folder's section before changing it, delete a line in the same PR that fixes it, and add there what a drift report finds wrong in the code. Security flaws never go there (public repo): they go to a private GitHub security advisory.
 
@@ -55,6 +55,7 @@ pnpm dev:local              # Same, but against the API running locally on port 
 pnpm build                  # Production build
 pnpm start                  # Serve the production build
 pnpm lint                   # Run ESLint
+pnpm typecheck              # Type-check everything, tests included (next build skips *.test.* files)
 pnpm test                   # Run Jest tests
 pnpm test:watch             # Run tests in watch mode
 pnpm test:coverage          # Run tests with coverage report
@@ -86,7 +87,7 @@ app/
 │   │   └── user-storage.ts # localStorage management for user data
 │   ├── pet/
 │   │   ├── model.ts     # Pet, PetImage, PetPage, PetInfiniteResponse interfaces
-│   │   ├── queries.ts   # Read operations (fetchPets, fetchPetById, fetchPetsInfinite)
+│   │   ├── queries.ts   # petQueries: queryOptions for the list and the detail
 │   │   ├── mutations.ts # Write operations (none yet)
 │   │   └── query-keys.ts # PET_QUERY_KEYS constants
 │   ├── shelter/
@@ -118,7 +119,6 @@ app/
 └── [feature]/        # Layer 4: Feature routes (UI, pages, flow orchestration)
     ├── pet/
     │   ├── _components/   # Feature-specific UI components
-    │   ├── _hooks/        # Feature-specific hooks (use-pet-data)
     │   ├── _config/       # Feature config (filter-options)
     │   ├── details/       # Pet detail page
     │   └── adoption/      # Pet adoption form
@@ -144,9 +144,9 @@ Underscore-prefixed folders are private and not treated as routes by Next.js.
 
 ### Key Patterns
 
-**Data Fetching**: Uses TanStack Query (React Query) with custom hooks in `_hooks/` directories. The `ReactQueryProvider` in `app/_lib/providers/` wraps the app with a 60-second default stale time.
+**Data Fetching**: Uses TanStack Query (React Query). Each entity exposes `queryOptions` / `infiniteQueryOptions` in `_entities/*/queries.ts`, with the key and the function together, and features call `useQuery` / `useInfiniteQuery` with them, adding only screen concerns such as `enabled`. The `ReactQueryProvider` in `app/_lib/providers/` wraps the app with a 60-second default stale time.
 
-**API Layer**: Entity data functions are split by operation type: `queries.ts` for read operations and `mutations.ts` for write operations. Both use Axios. API base URL is configured via `NEXT_PUBLIC_API_URL` environment variable.
+**API Layer**: Entity data functions are split by operation type: `queries.ts` for read operations and `mutations.ts` for write operations. Both use the `api` Axios instance from `app/_lib/api/axios-instance.ts`. API base URL is configured via `NEXT_PUBLIC_API_URL` environment variable.
 
 **Styling**: Tailwind CSS 4 with CSS-based theme configuration in `styles/globals.css` using `@theme` directive. Custom colors, fonts, and utilities are defined as CSS variables. The `cn()` utility in `app/_lib/utils.ts` merges Tailwind classes using clsx and tailwind-merge. Colors, typography, icons and the base UI components are documented in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 
@@ -183,6 +183,7 @@ Tests need `NEXT_PUBLIC_API_URL`, and Jest does not read `.env.local` (Next skip
 - API instance and utilities: `_lib/api/axios-instance.test.ts`, `_lib/*.test.ts`
 - Base components and widgets: `_components/ui/*.test.tsx`, `_widgets/**/*.test.tsx`
 - Error pages: `error.test.tsx` next to each `error.tsx`
+- Route pages: `page.test.tsx` next to each `page.tsx`
 - Feature components: `[feature]/_components/*.test.tsx`
 - Feature hooks: `[feature]/_hooks/*.test.tsx`
 - Validation schemas: `[feature]/_config/*.test.ts`

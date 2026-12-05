@@ -74,7 +74,7 @@ describe('useRegister', () => {
   });
 
   it('returns isPending true while mutation is in progress', async () => {
-    let resolveRegister: (value: unknown) => void;
+    let resolveRegister: (value: void) => void;
     mockAccountMutations.registerAccount.mockImplementation(
       () =>
         new Promise((resolve) => {

@@ -17,17 +17,9 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - A API manda `description: null` no perfil, e `isProfileResponse` exige texto: ao recarregar a página, o dado salvo é apagado e a pessoa perde o login. A correção prevista é ler a sessão do servidor (rota `GET /v1/auth/me`, ainda não existe no back-end). [user-storage.ts:isProfileResponse]
 - Se o navegador bloqueia o `localStorage` (`SecurityError`), o `catch` de `getStoredUser` chama `localStorage.removeItem` de novo, sem proteção. Esse segundo erro escapa, e o efeito do `AuthProvider` só tem `try/finally`, então o erro cai na tela de erro padrão do Next (o `AuthProvider` fica acima do `app/error.tsx`, e não há `app/global-error.tsx`). [user-storage.ts:getStoredUser] [auth-context.tsx:AuthProvider]
 
-## `app/_entities/pet`
-
-- As leituras usam o `axios` padrão, não a instância `api` de `app/_lib/api`: sem o refresh no 401 e sem o timeout de 30 s. A URL é montada com `process.env.NEXT_PUBLIC_API_URL`, que no bundle do navegador vira `/backend` (ver `next.config.mjs`). [queries.ts:fetchPets]
-- `fetchPets` sem argumento monta `/petsundefined`. [queries.ts:fetchPets]
-- O tipo de retorno de `fetchPets` diz `{ pets: Pet[] }`, mas o valor é o array `_embedded.pets`. [queries.ts:fetchPets]
-- `fetchPets` e `fetchPetById` quebram se a resposta vier sem `_embedded`. `fetchPetsInfinite` cai para `[]` sem `_embedded`, mas lê `page.number` e `page.totalPages` sem checar, então quebra se vier sem `page`. [queries.ts:fetchPetById] [queries.ts:fetchPetsInfinite]
-
 ## `app/_lib`
 
 - `calculateAgeFromBirthDate` lê `new Date('AAAA-MM-DD')` como UTC e compara com o dia e o mês locais. No Brasil (UTC-3), a idade sobe um dia antes do aniversário: em 2026-12-05, `'2020-12-06'` dá 6 em vez de 5. `birthDateToHumanReadableAge` herda o erro. [utils.ts:calculateAgeFromBirthDate]
-- `buildSearchParamsPath` descarta valores falsos, então `page: 0` ou `size: 0` não entram na URL. Hoje ninguém passa `page` nem `size` (o `fetchPetsInfinite` põe os dele), mas passar duplicaria os parâmetros. [utils.ts:buildSearchParamsPath]
 - `birthDateToHumanReadableAge` só usa plural com idade maior que 1: idade 0 vira `"0 ano de idade"`. [utils.ts:birthDateToHumanReadableAge]
 - `reportError` só faz algo com `NODE_ENV === 'development'`. Fora disso não envia nem registra nada: ainda não há serviço de erros ligado. [error-reporting.ts:reportError]
 
@@ -77,8 +69,9 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/_components`
 
+- Depois que a próxima página falha, uma recarga em segundo plano (ao voltar para a aba) limpa o estado de erro da próxima página no TanStack Query, mesmo quando a recarga também falha. O botão "Tentar novamente" some, e o sentinela, ainda na tela, pede a página que falhou mais uma vez sem clique. Se ela falhar de novo, o aviso e o botão voltam. Achado do Codex no PR 4 [pets-list.tsx:PetsList].
+- O aviso de falha da próxima página (`<p role='status'>`) entra na tela já com o texto. A maioria dos leitores de tela só anuncia mudanças numa região `role='status'` que já existia, então quem usa leitor de tela pode não ouvir que a lista parou. O botão "Tentar novamente" continua acessível pelo teclado [pets-list.tsx:PetsList].
 - O link do card é relativo (`pet/details?id=<id>#`, sem `/` no início). Ele só resolve para `/pet/details` porque o card é renderizado na home [pet-list-card.tsx:PetListCard].
-- Se `fetchNextPage` falha, `error` fica preenchido e `data` mantém as páginas já carregadas. Como o `if (error)` vem antes da lista, a mensagem "Algo não saiu como esperado." substitui a lista inteira, não só o fim dela [pets-list.tsx:PetsList].
 - Toda imagem de `PetListCard` tem `priority`, então todos os cards da lista infinita são pré-carregados, não só os do topo da tela [pet-list-card.tsx:PetListCard].
 - O `alt` da foto do card é o texto em inglês `'pet photo'`, numa interface em português [pet-list-card.tsx:PetListCard].
 - A idade vem de `birthDateToHumanReadableAge`, que mostra "0 ano de idade" para pets com menos de um ano: não conta meses, e o plural só vale para `age > 1` [app/_lib/utils.ts:birthDateToHumanReadableAge].
@@ -86,11 +79,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 ## `app/pet/_config`
 
 - O back-end aceita cinco espécies (`Cão`, `Gato`, `Pássaro`, `Réptil`, `Peixe`, no enum `Species` do buddy-api), e o filtro oferece quatro. Não dá para filtrar `Pássaro` pela tela [filter-options.ts:filterOptions].
-
-## `app/pet/_hooks`
-
-- A chave da lista é `PET_QUERY_KEYS.list(searchParamsPath)` e não inclui `pageLimit`, embora `pageLimit` mude o `size` de cada página. Duas montagens com larguras de janela diferentes dividem a mesma entrada de cache, e um refetch das páginas guardadas pede os mesmos índices com o novo tamanho, o que repete ou pula pets [use-pet-data.ts:useFetchPetsListInfinite].
-- `fetchPetById` lê `response.data._embedded.pets` sem `?.`. Para um id sem pet, a API não manda `_embedded` (só `_links` e `page`), então a busca lança TypeError e a query vai para `error`. Um id que não é UUID recebe HTTP 400 [app/_entities/pet/queries.ts:fetchPetById].
 
 ## `app/pet/adoption`
 
@@ -101,10 +89,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 - `handleAdoption` está vazio (TODO). Enviar o formulário válido não faz nada [pet-adoption-form.tsx:handleAdoption].
 - O botão recebe `isLoading={formState.isLoading}`. No React Hook Form, `isLoading` só fica `true` enquanto `defaultValues` assíncronos carregam, não durante o envio (o sinal do envio é `isSubmitting`). O botão nunca mostra carregamento [pet-adoption-form.tsx:PetAdoptionForm].
-
-## `app/pet/details`
-
-- A página não valida o id. Sem `id`, `useFetchPetById` fica desabilitado (`enabled: !!petId`), e o TanStack Query devolve `isLoading: false`, `error: null` e `data: undefined`. `PetDetails` chega em `data![0]` e quebra no render, então `/pet/details` sem `?id=` termina na tela "Erro ao carregar pets" do `PetError` [app/pet/details/_components/pet-details.tsx:PetDetails].
 
 ## `app/pet/details/_components`
 

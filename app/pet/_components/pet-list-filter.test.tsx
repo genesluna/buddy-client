@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PetListFilter } from './pet-list-filter';
 
@@ -17,6 +17,17 @@ describe('PetListFilter', () => {
   beforeEach(() => {
     mockPush.mockClear();
   });
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  function goBackTo(url: string) {
+    window.history.replaceState(null, '', url);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+  }
 
   it('labels each filter', () => {
     render(<PetListFilter searchParams={{}} />);
@@ -148,21 +159,31 @@ describe('PetListFilter', () => {
     expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Fêmea');
   });
 
-  it('drops unsubmitted edits when the URL changes only in params outside the form', async () => {
+  it('drops unsubmitted edits on Back even when the filters in the URL stay the same', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<PetListFilter searchParams={{ species: 'Gato', page: 2 }} />);
+    const { rerender } = render(<PetListFilter searchParams={{ species: 'Gato' }} />);
 
     await user.click(screen.getByRole('button', { name: /Pesquisar/ }));
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith(`/?${new URLSearchParams({ species: 'Gato' })}`);
     });
-    rerender(<PetListFilter searchParams={{ species: 'Gato' }} />);
     await choose(user, 'Sexo', 'Fêmea');
 
-    window.dispatchEvent(new PopStateEvent('popstate'));
-    rerender(<PetListFilter searchParams={{ species: 'Gato', page: 2 }} />);
+    goBackTo('/?species=Gato&utm_source=x');
+    rerender(<PetListFilter searchParams={{ species: 'Gato' }} />);
 
+    expect(screen.getByRole('combobox', { name: 'Espécie' })).toHaveTextContent('Gato');
     expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Todos');
+  });
+
+  it('keeps unsubmitted edits when only the hash changes', async () => {
+    const user = userEvent.setup();
+    render(<PetListFilter searchParams={{}} />);
+
+    await choose(user, 'Sexo', 'Fêmea');
+    goBackTo('/#');
+
+    expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Fêmea');
   });
 
   it('resyncs when Back lands on the values of a search that is still loading', async () => {
@@ -176,7 +197,7 @@ describe('PetListFilter', () => {
     });
     await choose(user, 'Sexo', 'Fêmea');
 
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    goBackTo('/?species=C%C3%A3o');
     rerender(<PetListFilter searchParams={{ species: 'Cão' }} />);
 
     expect(screen.getByRole('combobox', { name: 'Sexo' })).toHaveTextContent('Todos');

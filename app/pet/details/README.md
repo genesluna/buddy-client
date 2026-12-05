@@ -6,7 +6,7 @@ Rota `/pet/details`. A página lê o id do pet da query e entrega para `PetDetai
 
 ## Interface
 
-- `PetDetailsPage` (default, server component async), recebe `searchParams: Promise<{ id: string }>` e renderiza `<PetDetails petId={id} />` [page.tsx:PetDetailsPage].
+- `PetDetailsPage` (default, server component async), recebe `searchParams: Promise<{ id?: string | string[] }>`. Sem `id`, ou com um `id` que não é UUID, chama `notFound()` (resposta `404`); senão renderiza `<PetDetails petId={id} />` [page.tsx:PetDetailsPage].
 - `metadata`: título `'Buddy | Detalhes do animal'` [page.tsx:metadata].
 - `_components`: [README](./_components/README.md). Galeria, card de dados, card do abrigo e skeletons da página.
 
@@ -20,7 +20,6 @@ Rota `/pet/details`. A página lê o id do pet da query e entrega para `PetDetai
 
 ## Verificação
 
-Esta pasta não tem testes Jest (`pnpm test app/pet/details` sai com "No tests found").
+Testes em `page.test.tsx` (id ausente, id que não é UUID e id válido) e em `_components`.
 
-- `pnpm lint`
-- `pnpm validate:architecture`
+- `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet/details`

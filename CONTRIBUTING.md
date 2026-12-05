@@ -67,7 +67,7 @@ O projeto usa o [Elephant-Goldfish Model](https://github.com/google/elephant-gol
 - Qualquer outra mudança de código (funcionalidade pequena, correção, refatoração): `/egm:egm-lite`.
 - Só documentação, dependências, CI ou configuração: não precisa de design.
 
-No fim da pull request, antes do push, rode `/egm:egm-drift-report` sobre o design e os `README.md` das pastas que a mudança tocou, Se o documento estiver errado, corrija o documento. Se o código estiver errado, corrija o código ou registre no `KNOWN-ISSUES.md`.
+No fim da pull request, depois de todas as revisões e antes do push, rode `/egm:egm-drift-report` sobre o design e os `README.md` das pastas que a mudança tocou. Ele vem por último porque uma revisão pode mudar o código, e aí o drift fica velho. Se o documento estiver errado, corrija o documento. Se o código estiver errado, corrija o código ou registre no `KNOWN-ISSUES.md`.
 
 Os problemas que o código tem hoje ficam no [KNOWN-ISSUES.md](KNOWN-ISSUES.md), por pasta. Se a sua mudança corrige um, apague a linha dele; se achou um novo, inclua. Falha de segurança não entra lá: use um aviso privado de segurança do GitHub.
 

@@ -1,7 +1,8 @@
 'use client';
 
-import { useFetchPetsListInfinite } from '@/app/pet/_hooks/use-pet-data';
-import { buildSearchParamsPath } from '@/app/_lib/utils';
+import { petQueries } from '@/app/_entities/pet/queries';
+import { Button } from '@/app/_components/ui/button';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { SearchParams } from '@/app/_types/props';
 import PetListSkeleton from './pet-list-skeleton';
@@ -13,16 +14,29 @@ export default function PetsList({
 }: {
   searchParams: SearchParams;
 }) {
-  const searchParamsPath = buildSearchParamsPath('', searchParams);
-
   const pageLimit = usePageLimit();
 
-  const { data, error, isLoading, fetchNextPage, isFetchingNextPage } =
-    useFetchPetsListInfinite(searchParamsPath, pageLimit);
+  const {
+    data,
+    isError,
+    isPending,
+    isFetching,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    refetch,
+  } = useInfiniteQuery({
+    ...petQueries.list(searchParams, pageLimit),
+    enabled: pageLimit > 0,
+  });
 
-  const ref = useInfiniteScroll(fetchNextPage);
+  const ref = useInfiniteScroll(
+    fetchNextPage,
+    hasNextPage && !isFetching && !isFetchNextPageError
+  );
 
-  if (isLoading) {
+  if (isPending) {
     return <PetListSkeleton numberOfItems={pageLimit} />;
   }
 
@@ -37,16 +51,16 @@ export default function PetsList({
     );
   }
 
-  if (error) {
+  if (isError && !data) {
     return (
       <section className='flex grow flex-col items-center justify-center'>
         <span className='text-6xl'>😿</span>
         <span className='mt-2 text-lg text-content-200'>
           Algo não saiu como esperado.
         </span>
-        <span className='text-md text-content-200'>
-          Tente novamente mais tarde.
-        </span>
+        <Button variant='outline' className='mt-6' onClick={() => refetch()}>
+          Tentar novamente
+        </Button>
       </section>
     );
   }
@@ -70,6 +84,16 @@ export default function PetsList({
 
       <div ref={ref}>
         {isFetchingNextPage && <PetListSkeleton numberOfItems={pageLimit} />}
+        {isFetchNextPageError && !isFetchingNextPage && (
+          <div className='mt-8 flex flex-col items-center gap-4'>
+            <p role='status' className='text-center text-content-200'>
+              Não foi possível carregar mais animais.
+            </p>
+            <Button variant='outline' onClick={() => fetchNextPage()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -93,14 +117,14 @@ function usePageLimit() {
   return limit;
 }
 
-function useInfiniteScroll(fetchNextPage: () => void) {
+function useInfiniteScroll(fetchNextPage: () => void, canFetchMore: boolean) {
   const { ref, inView } = useInView();
 
   useEffect(() => {
-    if (inView) {
+    if (inView && canFetchMore) {
       fetchNextPage();
     }
-  }, [fetchNextPage, inView]);
+  }, [fetchNextPage, inView, canFetchMore]);
 
   return ref;
 }
