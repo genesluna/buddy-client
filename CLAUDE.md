@@ -27,12 +27,33 @@ Two gotchas that cost time:
 - Controllers map to `/v1/...`, and `application-local.yml` sets `server.servlet.context-path: /api`. So the full path is `/api/v1/...`, which is why `NEXT_PUBLIC_API_URL` already ends in `/api/v1`.
 - The deployed backend does not always match `application-local.yml`. Verify the live behaviour with curl before blaming the client. Example: `curl -s -o /dev/null -w "%{http_code}" -H "Origin: http://localhost:3000" "$NEXT_PUBLIC_API_URL/pets"`. A 403 with body `Invalid CORS request` means the origin is not on the backend allowlist. The app goes through the `/backend` proxy (see Environment Variables), but the proxy forwards the browser's `Origin`, so this check still applies to it.
 
+## Design before code (Elephant-Goldfish Model)
+
+This repository uses the [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model) (EGM) plugin. Before any code change, a design for it must exist in `docs/designs/`. The design is committed in the same PR as the code and is approved together with the code when the PR is reviewed. There is no separate approval step: once the design exists, go on to the code without waiting.
+
+| Change | Step before code | What lands in `docs/designs/` |
+|---|---|---|
+| Large feature: a new route or user flow, or a change across more than one feature folder | `/egm:egm-brainstorm`, `/egm:egm-draft`, then `/egm:egm-review` (findings worked through with `/egm:egm-resolve`) | `<topic>.md`, the design document |
+| Any other code change: a small feature, a fix or a refactor | `/egm:egm-lite` (`checklist`, then `review`) | `<topic>.md`, the final checklist |
+| Only docs, dependencies, CI or tooling config | none | nothing |
+
+- Only a person can start an EGM skill (they set `disable-model-invocation`). When a code task has no design in `docs/designs/`, stop and ask the user to run the matching command. Do not write the design by hand instead.
+- Every time you ask the user to run an EGM skill, at any step, hand over the command ready to paste, with the text that moment needs. For `/egm:egm-brainstorm` and `/egm:egm-lite`: the goal, the files and folders in scope, the decisions already made, what is out of scope, and the design path `docs/designs/<topic>.md`. For `/egm:egm-review`: the design path and the list of context files. For `/egm:egm-resolve` and `/egm:egm-drift-report`: the report or folder path.
+- Briefs, drafts and review reports stay in the gitignored artifact directory below. Only the final design goes to `docs/designs/`.
+- When the code stops matching a design, update the design in the same PR.
+- At the end of every PR that needed an EGM step, before the push, ask the user to run `/egm:egm-drift-report` over that PR's design and the `README.md` of every folder the PR touched (give the command ready to paste, with those paths). When the README or design is wrong, fix it in the same PR. When the code is wrong, fix it or add it to `KNOWN-ISSUES.md`.
+- Each folder with code has a `README.md` contract (interface, invariants, side effects), first written with `/egm:egm-bootstrap`. A PR that changes one of those updates that README. Invariants list only behaviour other code relies on. Wrong behaviour never goes there.
+- `KNOWN-ISSUES.md` lists behaviour that is wrong today, by folder. Read the folder's section before changing it, delete a line in the same PR that fixes it, and add there what a drift report finds wrong in the code. Security flaws never go there (public repo): they go to a private GitHub security advisory.
+
+EGM artifact directory: .egm
+
 ## Commands
 
 ```bash
 pnpm dev                    # Start development server with Turbopack
 pnpm dev:local              # Same, but against the API running locally on port 8080
 pnpm build                  # Production build
+pnpm start                  # Serve the production build
 pnpm lint                   # Run ESLint
 pnpm test                   # Run Jest tests
 pnpm test:watch             # Run tests in watch mode
@@ -66,7 +87,7 @@ app/
 │   ├── pet/
 │   │   ├── model.ts     # Pet, PetImage, PetPage, PetInfiniteResponse interfaces
 │   │   ├── queries.ts   # Read operations (fetchPets, fetchPetById, fetchPetsInfinite)
-│   │   ├── mutations.ts # Write operations (create, update, delete)
+│   │   ├── mutations.ts # Write operations (none yet)
 │   │   └── query-keys.ts # PET_QUERY_KEYS constants
 │   ├── shelter/
 │   │   └── model.ts     # Shelter, ShelterFull interfaces
@@ -81,7 +102,7 @@ app/
 │   └── page-footer/  # Footer with social links
 │
 ├── _components/      # Layer 3: Shared base UI components
-│   └── ui/           # shadcn/ui: Button, Field, Input, InputGroup, Textarea, Checkbox, Select, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton
+│   └── ui/           # shadcn/ui: Button, Field, Input, InputGroup, Textarea, Checkbox, Label, Select, Separator, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton
 │
 ├── _hooks/           # Shared custom hooks (use-scroll-top)
 ├── _lib/             # Pure utilities and providers (no entity dependencies)
@@ -90,7 +111,7 @@ app/
 │   ├── providers/
 │   │   └── react-query-provider.tsx  # TanStack Query setup
 │   ├── error-reporting.ts  # Error reporting utility
-│   └── utils.ts       # cn(), calculateAge(), buildSearchParamsPath()
+│   └── utils.ts       # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(), buildSearchParamsPath(), pickPetFilters()
 ├── _types/           # Shared TypeScript types
 ├── _assets/          # Static assets (images, SVGs)
 │
@@ -125,15 +146,19 @@ Underscore-prefixed folders are private and not treated as routes by Next.js.
 
 **Data Fetching**: Uses TanStack Query (React Query) with custom hooks in `_hooks/` directories. The `ReactQueryProvider` in `app/_lib/providers/` wraps the app with a 60-second default stale time.
 
-**API Layer**: Entity data functions are split by operation type - `queries.ts` for read operations and `mutations.ts` for write operations. Both use Axios. API base URL is configured via `NEXT_PUBLIC_API_URL` environment variable.
+**API Layer**: Entity data functions are split by operation type: `queries.ts` for read operations and `mutations.ts` for write operations. Both use Axios. API base URL is configured via `NEXT_PUBLIC_API_URL` environment variable.
 
 **Styling**: Tailwind CSS 4 with CSS-based theme configuration in `styles/globals.css` using `@theme` directive. Custom colors, fonts, and utilities are defined as CSS variables. The `cn()` utility in `app/_lib/utils.ts` merges Tailwind classes using clsx and tailwind-merge. Colors, typography, icons and the base UI components are documented in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 
 **Forms**: React Hook Form with Zod validation (`@hookform/resolvers`).
 
+**Client state**: Zustand is installed for state that lives only in the browser (no store exists yet). Server data stays in TanStack Query.
+
+**Toasts**: Sonner, through the `Toaster` in `app/layout.tsx`. When to use a toast and when to show the error inside the form is in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+
 ### Environment Variables
 
-- `NEXT_PUBLIC_API_URL` - Backend API base URL, including the `/api/v1` suffix
+- `NEXT_PUBLIC_API_URL`: Backend API base URL, including the `/api/v1` suffix
 
 The browser never calls the API directly. `next.config.mjs` rewrites `/backend/*` on the front's own origin to `NEXT_PUBLIC_API_URL`, and swaps the variable for `/backend` in the bundle. This runs in every environment (local, preview, production), because the API's auth cookies are `SameSite=Strict` and the browser drops them when the API is another site. So API calls only work from the browser: server code would get the relative `/backend` path. The proxy forwards the browser's `Origin` header, so the front's origin must stay on the backend CORS allowlist: an origin missing from it gets `403 Invalid CORS request` on POSTs such as login.
 
@@ -146,17 +171,37 @@ Anything prefixed with `NEXT_PUBLIC_` is inlined into the JavaScript that ships 
 Tests are co-located with source files using the `.test.ts` or `.test.tsx` extension.
 
 **Test Stack**:
-- Jest with TypeScript (ts-jest)
+- Jest configured with `next/jest`, which also loads `next.config.mjs`
 - React Testing Library for component tests
 - axios-mock-adapter for API mocking
 
+Tests need `NEXT_PUBLIC_API_URL`, and Jest does not read `.env.local` (Next skips it when `NODE_ENV=test`). Always run them as `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`, the same value the CI uses.
+
 **Test Locations**:
-- Entity mutations: `_entities/*/mutations.test.ts`
+- Entity data functions: `_entities/*/mutations.test.ts`, `_entities/*/queries.test.ts`
 - Auth entity: `_entities/auth/*.test.ts` (context, hooks, storage)
-- API instance: `_lib/api/axios-instance.test.ts`
+- API instance and utilities: `_lib/api/axios-instance.test.ts`, `_lib/*.test.ts`
+- Base components and widgets: `_components/ui/*.test.tsx`, `_widgets/**/*.test.tsx`
+- Error pages: `error.test.tsx` next to each `error.tsx`
 - Feature components: `[feature]/_components/*.test.tsx`
 - Feature hooks: `[feature]/_hooks/*.test.tsx`
 - Validation schemas: `[feature]/_config/*.test.ts`
+
+## Keeping the docs current
+
+A PR that changes something a doc describes updates that doc in the same PR. Before opening the PR, check this table:
+
+| If the PR changes | Update |
+|---|---|
+| A token in `styles/globals.css`, a component in `app/_components/ui/`, or where a toast or an inline error goes | `DESIGN-SYSTEM.md` |
+| Folders, layer import rules (`scripts/validate-architecture.ts`, `eslint.config.mjs`), naming, or code that `ARCHITECTURE.md` shows as an example | `ARCHITECTURE.md`, and the tree and rules in this file |
+| Branches, PR title, merge method or releases (`.releaserc.json`, `.github/workflows/`, GitHub rulesets) | `CONTRIBUTING.md`, and "Git Workflow" in this file |
+| Stack, Node or pnpm version, `package.json` scripts or environment variables | `README.md`, "Commands" and "Environment Variables" in this file, and `.env.example` |
+| What a folder offers, what must not break in it, or what it touches outside itself | That folder's `README.md` |
+| A bug found or fixed | `KNOWN-ISSUES.md` |
+| Behaviour that a design in `docs/designs/` describes | That design |
+
+A rule that other contributors must follow goes in these docs, not in a message to someone.
 
 ## Git Workflow
 
@@ -165,6 +210,8 @@ Tests are co-located with source files using the `.test.ts` or `.test.tsx` exten
 - **feature/\***: New features (branch from develop)
 - **fix/\***: Bug fixes (branch from develop)
 - **hotfix/\***: Urgent fixes (branch from main)
+
+The contributor-facing version of these rules (PR title, merge method, releases) is in [CONTRIBUTING.md](CONTRIBUTING.md). Change both together.
 
 PRs to `develop` are squashed, and PRs to `main` (the "Deploy: Dev to Main" PR) land as a merge commit. The GitHub rulesets only allow those methods on each branch.
 
@@ -179,7 +226,7 @@ Every push to `main` runs semantic-release (`.github/workflows/release.yml`, con
 | a `!` (`feat!:`) or `BREAKING CHANGE` in the PR description | minor while the app is on 0.x, major from 1.0.0 on |
 | only `refactor:`, `docs:`, `style:`, `test:`, `build:`, `ci:`, `chore:` | none (the deploy still happens) |
 
-The `PR title` check (a required check on `develop`) blocks a PR whose title is outside this format, because the squashed title is what semantic-release reads. While the app is on 0.x, `.releaserc.json` has a release rule that turns a breaking change into a minor; delete it in the release that should become 1.0.0. If the release job fails or times out after it pushed the tag but before the GitHub Release exists, its last step deletes that tag, and the next push to `main` (or a re-run) releases the version again. If that step did not run, delete the tag by hand (`git push origin :refs/tags/vX.Y.Z`) and re-run the workflow.
+The `Conventional PR title` check (workflow `PR title`, required on `develop`) blocks a PR whose title is outside this format, because the squashed title is what semantic-release reads. While the app is on 0.x, `.releaserc.json` has a release rule that turns a breaking change into a minor; delete it in the release that should become 1.0.0. If the release job fails or times out after it pushed the tag but before the GitHub Release exists, its last step deletes that tag, and the next push to `main` (or a re-run) releases the version again. If that step did not run, delete the tag by hand (`git push origin :refs/tags/vX.Y.Z`) and re-run the workflow.
 
 The baseline tag `v0.1.4` sits on develop's `04514fd`, not on main: the old deploys were squashed into main, so only that develop commit has the shipped history as ancestors, and the first merge-commit deploy then announces only what is new.
 
