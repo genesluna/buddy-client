@@ -1,17 +1,17 @@
 import { PetListFilter } from '@/app/pet/_components/pet-list-filter';
 import { VerticalLayout } from '@/app/_widgets/layouts';
 import PetsList from '@/app/pet/_components/pets-list';
-import { SearchParams } from './_types/props';
+import { pickPetFilters } from './_lib/utils';
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const resolvedParams = await searchParams;
+  const resolvedParams = pickPetFilters(await searchParams);
   return (
     <VerticalLayout>
-      <PetListFilter />
+      <PetListFilter searchParams={resolvedParams} />
       <PetsList searchParams={resolvedParams} />
     </VerticalLayout>
   );

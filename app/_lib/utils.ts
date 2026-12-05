@@ -46,3 +46,17 @@ export function buildSearchParamsPath(
 
   return path + '?' + urlSearchParams.toString();
 }
+
+export function pickPetFilters(
+  searchParams: Record<string, string | string[] | undefined>
+): SearchParams {
+  const first = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] : value;
+
+  return {
+    species: first(searchParams.species),
+    gender: first(searchParams.gender),
+    ageRange: first(searchParams.ageRange),
+    weightRange: first(searchParams.weightRange),
+  };
+}

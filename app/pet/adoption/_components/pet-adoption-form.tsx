@@ -7,7 +7,13 @@ import {
   User,
 } from '@phosphor-icons/react/dist/ssr';
 import { Button } from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/app/_components/ui/input-group';
+import { Textarea } from '@/app/_components/ui/textarea';
 import { useForm } from 'react-hook-form';
 import { string, z } from 'zod';
 
@@ -41,48 +47,50 @@ export default function PetAdoptionForm({ petId }: AdoptionFormProps) {
   return (
     <form
       onSubmit={handleSubmit(handleAdoption)}
-      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
+      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
-      <Input
-        id='id'
-        type='hidden'
-        value={petId}
-        className='hidden'
-        {...register('id')}
-      />
+      <input id='id' type='hidden' value={petId} {...register('id')} />
 
-      <Input
-        id='name'
-        placeholder='Nome'
-        type='text'
-        className='w-full max-w-[467px]'
-        icon={<User size={28} className='text-content-200/75' />}
-        errorMessage={errors.name?.message}
-        {...register('name')}
-      />
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <User size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='name'
+            placeholder='Nome'
+            type='text'
+            {...register('name')}
+            aria-invalid={!!errors.name?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.name?.message}</FieldError>
+      </Field>
 
-      <Input
-        id='email'
-        placeholder='Email'
-        type='email'
-        className='w-full max-w-[467px]'
-        icon={<Envelope size={28} className='text-content-200/75' />}
-        errorMessage={errors.email?.message}
-        {...register('email')}
-      />
-      <div>
-        <textarea
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <Envelope size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='email'
+            placeholder='Email'
+            type='email'
+            {...register('email')}
+            aria-invalid={!!errors.email?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.email?.message}</FieldError>
+      </Field>
+      <Field>
+        <Textarea
           id='message'
           placeholder='Mensagem'
-          className={`h-36 w-full resize-none rounded-2xl border py-3 pl-4 pr-4 text-lg text-content-200 ${
-            errors.message?.message
-              ? 'border-error'
-              : 'border-content-600 hover:border-brand-600 focus:border-brand-600'
-          } bg-content-600 focus:outline-none`}
+          aria-invalid={!!errors.message?.message}
           {...register('message')}
-        ></textarea>
-        <p className='ms-3 mt-2 text-error'>{errors.message?.message}</p>
-      </div>
+        />
+        <FieldError>{errors.message?.message}</FieldError>
+      </Field>
 
       <Button
         type='submit'

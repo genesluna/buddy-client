@@ -85,7 +85,7 @@ app/
 │   └── page-footer/  # Footer com links sociais
 │
 ├── _components/      # Camada 3: Componentes base compartilhados
-│   └── ui/           # Button, Input, Combobox, etc.
+│   └── ui/           # Componentes do shadcn/ui (Button, Field, Input, Select, etc.)
 │
 ├── _hooks/           # Hooks customizados compartilhados
 ├── _lib/             # Utilitários puros e providers (sem dependências de entidades)

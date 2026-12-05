@@ -8,7 +8,13 @@ import {
 } from '@phosphor-icons/react/dist/ssr';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Checkbox } from '@/app/_components/ui/checkbox';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/app/_components/ui/input-group';
 import { useRegister } from '../_hooks/use-register';
 import { useForm, Controller } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
@@ -85,85 +91,111 @@ export default function RegisterForm() {
     <form
       noValidate
       onSubmit={handleSubmit(handleRegister)}
-      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
+      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
-      <Input
-        id='email'
-        placeholder='Email'
-        type='email'
-        autoComplete='email'
-        className='w-full max-w-[467px]'
-        icon={<Envelope size={28} className='text-content-200/75' />}
-        errorMessage={errors.email?.message}
-        disabled={isPending}
-        {...emailRegister}
-        onChange={(e) => {
-          clearApiError();
-          emailRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='phone-number'
-        placeholder='Telefone (apenas números)'
-        type='tel'
-        autoComplete='tel'
-        className='w-full max-w-[467px]'
-        icon={<Phone size={28} className='text-content-200/75' />}
-        errorMessage={errors.phoneNumber?.message}
-        disabled={isPending}
-        {...phoneRegister}
-        onChange={(e) => {
-          clearApiError();
-          phoneRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='password'
-        placeholder='Senha (6-16 caracteres)'
-        type='password'
-        autoComplete='new-password'
-        className='w-full max-w-[467px]'
-        icon={<LockSimple size={28} className='text-content-200/75' />}
-        errorMessage={errors.password?.message}
-        disabled={isPending}
-        {...passwordRegister}
-        onChange={(e) => {
-          clearApiError();
-          passwordRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='confirm-password'
-        placeholder='Confirme a senha'
-        type='password'
-        autoComplete='new-password'
-        className='w-full max-w-[467px]'
-        icon={<LockSimple size={28} className='text-content-200/75' />}
-        errorMessage={errors.confirmPassword?.message}
-        disabled={isPending}
-        {...confirmPasswordRegister}
-        onChange={(e) => {
-          clearApiError();
-          confirmPasswordRegister.onChange(e);
-        }}
-      />
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <Envelope size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='email'
+            placeholder='Email'
+            type='email'
+            autoComplete='email'
+            disabled={isPending}
+            {...emailRegister}
+            onChange={(e) => {
+              clearApiError();
+              emailRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.email?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.email?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <Phone size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='phone-number'
+            placeholder='Telefone (apenas números)'
+            type='tel'
+            autoComplete='tel'
+            disabled={isPending}
+            {...phoneRegister}
+            onChange={(e) => {
+              clearApiError();
+              phoneRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.phoneNumber?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.phoneNumber?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <LockSimple size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='password'
+            placeholder='Senha (6-16 caracteres)'
+            type='password'
+            autoComplete='new-password'
+            disabled={isPending}
+            {...passwordRegister}
+            onChange={(e) => {
+              clearApiError();
+              passwordRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.password?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.password?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <LockSimple size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='confirm-password'
+            placeholder='Confirme a senha'
+            type='password'
+            autoComplete='new-password'
+            disabled={isPending}
+            {...confirmPasswordRegister}
+            onChange={(e) => {
+              clearApiError();
+              confirmPasswordRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.confirmPassword?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.confirmPassword?.message}</FieldError>
+      </Field>
 
-      <div className='flex flex-col gap-2'>
+      <div className='flex flex-col gap-1'>
         <div className='flex items-start gap-3'>
           <Controller
             name='termsOfUserConsent'
             control={control}
             render={({ field }) => (
-              <input
-                type='checkbox'
+              <Checkbox
                 id='terms'
                 checked={field.value}
-                onChange={(e) => {
+                onCheckedChange={(checked) => {
                   clearApiError();
-                  field.onChange(e.target.checked);
+                  field.onChange(checked === true);
                 }}
+                onBlur={field.onBlur}
+                ref={field.ref}
                 disabled={isPending}
-                className='mt-1 h-5 w-5 cursor-pointer rounded border-content-200 accent-brand-600'
+                aria-invalid={!!errors.termsOfUserConsent}
+                className='mt-0.5'
               />
             )}
           />
@@ -190,11 +222,7 @@ export default function RegisterForm() {
             </Link>
           </label>
         </div>
-        {errors.termsOfUserConsent && (
-          <p className='ms-3 text-sm text-error'>
-            {errors.termsOfUserConsent.message}
-          </p>
-        )}
+        <FieldError className='ms-7'>{errors.termsOfUserConsent?.message}</FieldError>
       </div>
 
       {apiError && (

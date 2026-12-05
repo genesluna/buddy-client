@@ -10,7 +10,7 @@ export default function About() {
   return (
     <VerticalLayout>
       <div className='pb-8'>
-        <section className='h-50 mt-[-4.3125rem] flex flex-col items-start rounded-[1.875rem] bg-white px-[2.5rem] py-[1.875rem]'>
+        <section className='min-h-50 mt-[-2.25rem] md:mt-[-4.3125rem] flex flex-col items-start rounded-[1.875rem] bg-white px-[2.5rem] py-[1.875rem]'>
           <h1 className='text-2xl font-semibold text-brand-600 md:text-3xl lg:text-4xl'>
             Sobre nós
           </h1>
@@ -19,7 +19,7 @@ export default function About() {
             nenhuma outra. Ajudamos a salvar milhares de vidas todos os meses,
             olhando para o panorama geral, alterando o status quo e encontrando
             soluções tecnológicas inovadoras para os maiores desafios
-            enfrentados por animais de estimação resgatados na Brasil.
+            enfrentados por animais de estimação resgatados no Brasil.
           </p>
         </section>
         <section className='mt-10 lg:mt-20'>

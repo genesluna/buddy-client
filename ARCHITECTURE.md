@@ -73,8 +73,8 @@ app/
 ├── _components/      # Camada 3: Componentes base compartilhados
 │   ├── ui/
 │   │   ├── button.tsx
-│   │   ├── input.tsx
-│   │   ├── combobox.tsx
+│   │   ├── input.tsx, input-group.tsx, textarea.tsx
+│   │   ├── checkbox.tsx, select.tsx, field.tsx, label.tsx
 │   │   ├── back-button.tsx
 │   │   ├── image-skeleton.tsx
 │   │   ├── skeleton.tsx
@@ -417,48 +417,26 @@ export default function PetListCard({ pet }: PetCardProps) {
 }
 ```
 
-#### Componente com forwardRef (para UI components)
+#### Campo de formulário (shadcn/ui)
+
+Os campos usam os componentes do shadcn em `app/_components/ui/`. O erro fica no campo (`aria-invalid`), não no `Field`: o `Field` do shadcn com `data-invalid` pinta o rótulo e o texto de vermelho, e o app só pinta a borda e a mensagem.
 
 ```typescript
-// app/_components/ui/input.tsx
-'use client';
-
-import { forwardRef } from 'react';
-import { cn } from '@/app/_lib/utils';
-
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  error?: string;
-}
-
-const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, className, ...props }, ref) => {
-    return (
-      <div className="flex flex-col gap-1">
-        {label && (
-          <label className="text-sm font-medium text-content-300">
-            {label}
-          </label>
-        )}
-        <input
-          ref={ref}
-          className={cn(
-            'rounded-lg border border-gray-300 px-4 py-2',
-            'focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/20',
-            error && 'border-error',
-            className
-          )}
-          {...props}
-        />
-        {error && <span className="text-sm text-error">{error}</span>}
-      </div>
-    );
-  }
-);
-
-Input.displayName = 'Input';
-
-export default Input;
+<Field className="w-full max-w-[467px]">
+  <InputGroup>
+    <InputGroupAddon>
+      <Envelope size={28} className="text-content-200/75" />
+    </InputGroupAddon>
+    <InputGroupInput
+      id="email"
+      type="email"
+      placeholder="Email"
+      aria-invalid={!!errors.email?.message}
+      {...register('email')}
+    />
+  </InputGroup>
+  <FieldError>{errors.email?.message}</FieldError>
+</Field>
 ```
 
 #### Componente de Formulário com React Hook Form + Zod
@@ -474,7 +452,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import { Input } from '@/app/_components/ui/input';
 import { useLogin } from '../_hooks/use-login';
 
 const loginSchema = z.object({
@@ -508,19 +487,25 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit(handleLogin)} className="flex flex-col gap-4">
-      <Input
-        type="email"
-        placeholder="Email"
-        error={errors.email?.message}
-        {...register('email')}
-      />
+      <Field>
+        <Input
+          type="email"
+          placeholder="Email"
+          aria-invalid={!!errors.email?.message}
+          {...register('email')}
+        />
+        <FieldError>{errors.email?.message}</FieldError>
+      </Field>
 
-      <Input
-        type="password"
-        placeholder="Senha"
-        error={errors.password?.message}
-        {...register('password')}
-      />
+      <Field>
+        <Input
+          type="password"
+          placeholder="Senha"
+          aria-invalid={!!errors.password?.message}
+          {...register('password')}
+        />
+        <FieldError>{errors.password?.message}</FieldError>
+      </Field>
 
       {apiError && (
         <p className="text-sm text-error" role="alert">
@@ -1181,7 +1166,8 @@ import { PageHeader } from '@/app/_widgets/page-header/page-header';
 
 // 5. Imports de componentes compartilhados
 import { Button } from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import { Input } from '@/app/_components/ui/input';
 
 // 6. Imports de utilitários
 import { cn } from '@/app/_lib/utils';
