@@ -42,13 +42,22 @@ export function PetListFilter({ searchParams }: { searchParams: SearchParams }) 
   const urlPath = buildSearchParamsPath('/', searchParams);
   const submittedRef = useRef<string | null>(null);
 
+  const renderedSearchRef = useRef<string | null>(null);
+
   useEffect(() => {
-    const forgetSubmitted = () => {
+    renderedSearchRef.current = window.location.search;
+  });
+
+  useEffect(() => {
+    const dropUnsubmittedEdits = () => {
       submittedRef.current = null;
+      if (window.location.search !== renderedSearchRef.current) {
+        reset({ species, gender, ageRange, weightRange });
+      }
     };
-    window.addEventListener('popstate', forgetSubmitted);
-    return () => window.removeEventListener('popstate', forgetSubmitted);
-  }, []);
+    window.addEventListener('popstate', dropUnsubmittedEdits);
+    return () => window.removeEventListener('popstate', dropUnsubmittedEdits);
+  }, [reset, species, gender, ageRange, weightRange]);
 
   useEffect(() => {
     const committed = submittedRef.current === urlPath;

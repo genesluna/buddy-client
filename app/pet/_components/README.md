@@ -15,9 +15,11 @@ Filtro e lista infinita de pets. Não são usados dentro de `app/pet`: a home (`
 ## Invariantes
 
 - Filtro vazio significa "Todos". O select usa o valor interno `__all__` e o converte para `''` antes de gravar no formulário [pet-list-filter.tsx:ALL_OPTION].
-- A URL é a fonte dos filtros. O formulário volta aos valores da URL sempre que ela muda, exceto logo depois da própria submissão (`submittedRef`), para não apagar edições feitas enquanto a busca carrega. Um `popstate` (voltar/avançar) zera essa marca [pet-list-filter.tsx:PetListFilter].
-- `PetsList` começa com `pageLimit` 0 e só define o tamanho da página depois de montar, pela largura da janela: 8 a partir de 1536 px, 6 a partir de 1280 px, 4 abaixo. Com 0, a busca fica desabilitada e `isLoading` é `false`, então o primeiro render mostra uma `<section>` vazia com o sentinela do fim da lista, não o skeleton [pets-list.tsx:usePageLimit].
-- Ordem dos estados: carregando mostra skeleton; primeira página vazia mostra "Sem resultados."; erro mostra "Algo não saiu como esperado." [pets-list.tsx:PetsList].
+- A URL é a fonte dos filtros. O formulário volta aos valores da URL sempre que ela muda, exceto logo depois da própria submissão (`submittedRef`), para não apagar edições feitas enquanto a busca carrega. Um `popstate` (voltar/avançar) zera essa marca. Se a parte `?...` da URL mudou, ele também volta o formulário aos filtros da URL, mesmo quando só mudam parâmetros que não são filtro (como `utm_source`). Um `popstate` que só muda o `#` (link de âncora) não mexe no formulário [pet-list-filter.tsx:PetListFilter].
+- `PetsList` começa com `pageLimit` 0 e só define o tamanho da página depois de montar, pela largura da janela: 8 a partir de 1536 px, 6 a partir de 1280 px, 4 abaixo. Com 0, a busca fica desabilitada e o primeiro render mostra o skeleton com zero cards [pets-list.tsx:usePageLimit].
+- Ordem dos estados: carregando (`isPending`, também com a busca pausada sem internet) mostra skeleton; primeira página vazia mostra "Sem resultados."; erro sem nenhuma página carregada mostra "Algo não saiu como esperado." e o botão "Tentar novamente", que busca a lista de novo (com o skeleton enquanto busca) [pets-list.tsx:PetsList].
+- Com páginas carregadas, um erro nunca tira a lista da tela. Se a próxima página falha, aparece "Não foi possível carregar mais animais." (`role='status'`) e o botão "Tentar novamente" no fim da lista, escondidos enquanto a nova tentativa carrega. Se a recarga em segundo plano falha, a lista fica sem mensagem [pets-list.tsx:PetsList].
+- A próxima página só é pedida sozinha quando o sentinela está na tela, há próxima página, nada está carregando e a última tentativa não falhou. Depois de uma falha, só o botão pede de novo, até o erro sumir (por exemplo, numa recarga que dá certo); aí a lista volta a carregar sozinha [pets-list.tsx:useInfiniteScroll].
 
 ## Efeitos colaterais
 
@@ -25,10 +27,10 @@ Filtro e lista infinita de pets. Não são usados dentro de `app/pet`: a home (`
 - Ao pesquisar, fecha o painel do mobile (`setIsOpen(false)`) e devolve o foco ao botão "Filtros" (`toggleRef.current?.focus()`) [pet-list-filter.tsx:handleFilter].
 - Listener de `popstate` em `window`, removido ao desmontar [pet-list-filter.tsx:PetListFilter].
 - Lê `window.innerWidth` uma vez ao montar [pets-list.tsx:usePageLimit].
-- Busca páginas de `GET /pets` via `useFetchPetsListInfinite` e pede a próxima quando o sentinela do fim da lista entra na tela (`useInView`) [pets-list.tsx:useInfiniteScroll].
+- Busca páginas de `GET /pets` com `useInfiniteQuery(petQueries.list(searchParams, pageLimit))` e pede a próxima quando o sentinela do fim da lista está na tela (`useInView`) [pets-list.tsx:useInfiniteScroll].
 
 ## Verificação
 
-Testes em `pet-list-filter.test.tsx` (só `PetListFilter`; os outros componentes não têm teste).
+Testes em `pet-list-filter.test.tsx` e `pets-list.test.tsx` (carregamento, erros da lista e retomada). Os outros componentes não têm teste.
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet/_components`

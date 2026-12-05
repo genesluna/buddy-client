@@ -21,7 +21,7 @@ A Buddy foi criada para facilitar e tornar mais seguro o processo de adoção de
 - **Linguagem:** TypeScript
 - **Componentes:** shadcn/ui (base Radix)
 - **Dados do servidor:** TanStack Query (React Query)
-- **Estado do cliente:** Zustand
+- **Estado do cliente:** Zustand (instalado; ainda não há store)
 - **Formulários:** React Hook Form + Zod
 - **Avisos (toasts):** Sonner
 - **Ícones:** Phosphor Icons
@@ -68,6 +68,7 @@ pnpm dev:local              # Igual, mas usa a API rodando localmente na porta 8
 pnpm build                  # Build de produção
 pnpm start                  # Serve o build de produção
 pnpm lint                   # Executa o ESLint
+pnpm typecheck              # Confere os tipos de todo o código, testes incluídos (o build pula os *.test.*)
 pnpm test                   # Executa os testes Jest
 pnpm test:watch             # Executa os testes em modo watch
 pnpm test:coverage          # Executa os testes com relatório de cobertura
@@ -142,7 +143,7 @@ Cada pasta com código tem um `README.md` com o que ela oferece (interface), o q
 ### Como conferir
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`
-- `pnpm lint` e `pnpm validate:architecture`
+- `pnpm lint`, `pnpm typecheck` e `pnpm validate:architecture`
 
 ## 💬 Como contribuir
 

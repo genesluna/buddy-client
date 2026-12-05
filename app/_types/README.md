@@ -6,7 +6,7 @@ Tipos TypeScript compartilhados que não pertencem a uma entidade. Só tipos, se
 
 ## Interface
 
-- `SearchParams`: filtros da lista de pets (`ageRange`, `weightRange`, `gender`, `species`), todos opcionais, e os campos `page` e `size`, que hoje ninguém preenche (a paginação vem do `fetchPetsInfinite`). Usado por `buildSearchParamsPath` e `pickPetFilters` de `app/_lib/utils.ts` e por `pet-list-filter.tsx` e `pets-list.tsx` de `app/pet/_components`. [props.ts:SearchParams]
+- `SearchParams`: filtros da lista de pets (`ageRange`, `weightRange`, `gender`, `species`), todos opcionais e todos texto. Usado por `buildSearchParamsPath` e `pickPetFilters` de `app/_lib/utils.ts`, por `petQueries.list` e `PET_QUERY_KEYS.list` de `app/_entities/pet` e por `pet-list-filter.tsx` e `pets-list.tsx` de `app/pet/_components`. [props.ts:SearchParams]
 
 ## Invariantes
 

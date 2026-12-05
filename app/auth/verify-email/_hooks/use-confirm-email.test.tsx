@@ -69,7 +69,7 @@ describe('useConfirmEmail', () => {
   });
 
   it('returns isPending true while mutation is in progress', async () => {
-    let resolveConfirm: (value: unknown) => void;
+    let resolveConfirm: (value: void) => void;
     mockAccountMutations.confirmEmailVerification.mockImplementation(
       () =>
         new Promise((resolve) => {
