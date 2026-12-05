@@ -17,7 +17,7 @@ Funções puras de apoio, o relatório de erros, o cliente HTTP e o provider do 
 
 ## Invariantes
 
-- `buildSearchParamsPath` sempre devolve o `?`, mesmo sem filtros (`path + '?'`). `fetchPetsInfinite` de `app/_entities/pet` depende disso para concatenar `&page=`. [utils.ts:buildSearchParamsPath]
+- `buildSearchParamsPath` sempre devolve o `?`, mesmo sem filtros (`path + '?'`). [utils.ts:buildSearchParamsPath]
 - `calculateAgeFromBirthDate` usa `new Date()`, então o resultado muda com a data atual. [utils.ts:calculateAgeFromBirthDate]
 
 ## Efeitos colaterais

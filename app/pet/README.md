@@ -2,14 +2,13 @@
 
 ## Visão geral
 
-Feature de pets. Agrupa as rotas `/pet/details` e `/pet/adoption`, o filtro e a lista que a home usa, os hooks de busca e a configuração dos filtros. Na raiz fica só o error boundary do segmento `/pet`.
+Feature de pets. Agrupa as rotas `/pet/details` e `/pet/adoption`, o filtro e a lista que a home usa e a configuração dos filtros. As buscas usam as opções de `app/_entities/pet` direto. Na raiz fica só o error boundary do segmento `/pet`.
 
 ## Interface
 
 - `PetError` (default, client component), props `{ error: Error & { digest?: string }, reset: () => void }`: tela "Erro ao carregar pets" com os botões "Tentar novamente" (chama `reset`) e "Voltar para home" (link para `/`) [error.tsx:PetError].
 - `_components`: [README](./_components/README.md). Filtro e lista infinita de pets, importados pela home.
 - `_config`: [README](./_config/README.md). Opções estáticas dos quatro filtros.
-- `_hooks`: [README](./_hooks/README.md). Hooks do TanStack Query para a lista paginada e para o pet por id.
 - `adoption`: [README](./adoption/README.md). Rota `/pet/adoption` com o formulário de adoção, ainda sem envio.
 - `details`: [README](./details/README.md). Rota `/pet/details` com galeria, dados do pet e abrigo.
 
@@ -24,6 +23,6 @@ Feature de pets. Agrupa as rotas `/pet/details` e `/pet/adoption`, o filtro e a 
 
 ## Verificação
 
-Testes em `error.test.tsx` e em `_components/pet-list-filter.test.tsx`.
+Testes em `error.test.tsx`, `_components/pet-list-filter.test.tsx`, `_components/pets-list.test.tsx`, `details/page.test.tsx` e `details/_components/pet-details.test.tsx`.
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet`

@@ -6,7 +6,7 @@ Componentes da página de detalhes do pet (`/pet/details`). `PetDetails` busca o
 
 ## Interface
 
-- `PetDetails` (default, client component), props `{ petId: string }`: busca o pet com `useFetchPetById` e renderiza a página inteira [pet-details.tsx:PetDetails].
+- `PetDetails` (default, client component), props `{ petId: string }`: busca o pet com `useQuery(petQueries.detail(petId))` e renderiza a página inteira. Enquanto busca (também com a busca pausada, sem internet), mostra o skeleton; se a API não tem pet com esse id, chama `notFound()`. Se uma recarga em segundo plano falha depois que o pet carregou, o pet fica na tela [pet-details.tsx:PetDetails].
 - `PetDetailsImgageGallery` (default), props `{ pet: Pet }`: imagem principal mais quatro miniaturas (avatar e três fotos) que trocam a imagem principal ao clicar [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - `PetDetailsCard` (default), props `{ pet: Pet }`: nome, idade, local, peso, descrição e o botão "Solicitar adoção" [pet-details-card.tsx:PetDetailsCard].
 - `PetDetailsShelterCard` (default), props `{ pet: Pet }`: avatar e nome do abrigo a partir de `pet.shelterResponseCompact` [pet-details-shelter-card.tsx:PetDetailsShelterCard].
@@ -21,12 +21,12 @@ Componentes da página de detalhes do pet (`/pet/details`). `PetDetails` busca o
 
 ## Efeitos colaterais
 
-- Requisição `GET /pets?id=<id>` via `useFetchPetById` (TanStack Query, chave `PET_QUERY_KEYS.detail(petId)`) [pet-details.tsx:PetDetails].
+- Requisição `GET /pets?id=<id>` via `petQueries.detail` (TanStack Query, chave `PET_QUERY_KEYS.detail(petId)`) [pet-details.tsx:PetDetails].
+- Id válido sem pet: a tela 404 aparece depois da busca no navegador, mas a resposta HTTP da página já saiu com `200` [pet-details.tsx:PetDetails].
 - Rola a janela para o topo ao montar, via `useScrollTop` [pet-details.tsx:PetDetails].
 
 ## Verificação
 
-Esta pasta não tem testes Jest (`pnpm test app/pet/details/_components` sai com "No tests found").
+Testes em `pet-details.test.tsx` (pet encontrado, recarga que falha e id sem pet).
 
-- `pnpm lint`
-- `pnpm validate:architecture`
+- `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet/details/_components`

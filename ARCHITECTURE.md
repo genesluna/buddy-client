@@ -58,7 +58,7 @@ app/
 │   │   └── user-storage.ts
 │   ├── pet/
 │   │   ├── model.ts        # Pet, PetImage, PetPage, PetInfiniteResponse
-│   │   ├── queries.ts      # fetchPets, fetchPetById, fetchPetsInfinite
+│   │   ├── queries.ts      # petQueries (list, detail)
 │   │   ├── mutations.ts    # vazio por enquanto
 │   │   └── query-keys.ts   # PET_QUERY_KEYS
 │   ├── shelter/
@@ -112,7 +112,6 @@ app/
 └── [feature]/        # Camada 4: Rotas de features (UI, páginas, orquestração)
     ├── pet/
     │   ├── _components/    # Componentes específicos da feature
-    │   ├── _hooks/         # Hooks específicos da feature
     │   ├── _config/        # Configurações da feature
     │   ├── details/        # Página de detalhes do pet
     │   └── adoption/       # Formulário de adoção
@@ -234,7 +233,7 @@ import { useLogin } from '@/app/auth/login/_hooks/use-login'; // ERRO!
 | Tipo | Padrão | Extensão | Exemplo |
 |------|--------|----------|---------|
 | Componentes | kebab-case | `.tsx` | `login-form.tsx`, `pet-details-card.tsx` |
-| Hooks | use-[nome] | `.ts` | `use-login.ts`, `use-pet-data.ts` |
+| Hooks | use-[nome] | `.ts` | `use-login.ts`, `use-auth.ts` |
 | Modelos | model | `.ts` | `model.ts` |
 | Mutations | mutations | `.ts` | `mutations.ts` |
 | Queries | queries | `.ts` | `queries.ts` |
@@ -364,7 +363,6 @@ export { Button, buttonVariants };
 // =====================================================
 export function useAuth() { ... }
 export function useLogin(options?: UseLoginOptions) { ... }
-export function useFetchPetsListInfinite(searchParamsPath: string, pageLimit: number) { ... }
 
 
 // =====================================================
@@ -372,8 +370,6 @@ export function useFetchPetsListInfinite(searchParamsPath: string, pageLimit: nu
 // =====================================================
 export async function login(credentials: AuthRequest): Promise<AuthResponse> { ... }
 export async function logout(): Promise<void> { ... }
-export async function fetchPetsInfinite(pageParam: number, searchParams: string, pageLimit: number): Promise<PetInfiniteResponse> { ... }
-export async function fetchPetById(id: string): Promise<Pet[]> { ... }
 export async function registerAccount(data: AccountRequest): Promise<void> { ... }
 
 
@@ -383,10 +379,20 @@ export async function registerAccount(data: AccountRequest): Promise<void> { ...
 export const PET_QUERY_KEYS = {
   all: ['pets'] as const,
   lists: () => [...PET_QUERY_KEYS.all, 'list'] as const,
-  list: (params: string) => [...PET_QUERY_KEYS.all, 'list', params] as const,
+  list: (filters: SearchParams, pageLimit: number) =>
+    [...PET_QUERY_KEYS.all, 'list', filters, pageLimit] as const,
   details: () => [...PET_QUERY_KEYS.all, 'detail'] as const,
   detail: (id: string) => [...PET_QUERY_KEYS.all, 'detail', id] as const,
 } as const;
+
+
+// =====================================================
+// Opções de query: camelCase com sufixo 'Queries'
+// =====================================================
+export const petQueries = {
+  list: (filters: SearchParams, pageLimit: number) => infiniteQueryOptions({ ... }),
+  detail: (id: string) => queryOptions({ ... }),
+};
 
 
 // =====================================================
@@ -622,36 +628,19 @@ export function useLogin(options?: UseLoginOptions) {
 }
 ```
 
-#### Hook de Query com Infinite Scroll
+#### Leitura com as opções da entidade
+
+As features não criam hooks para ler dados: chamam `useQuery` ou `useInfiniteQuery` com as opções de `_entities/*/queries.ts` e acrescentam só o que é da tela (como `enabled`).
 
 ```typescript
-// app/pet/_hooks/use-pet-data.ts
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+// app/pet/_components/pets-list.tsx (resumido)
+import { petQueries } from '@/app/_entities/pet/queries';
+import { useInfiniteQuery } from '@tanstack/react-query';
 
-import { fetchPetsInfinite, fetchPetById } from '@/app/_entities/pet/queries';
-import { PET_QUERY_KEYS } from '@/app/_entities/pet/query-keys';
-
-export function useFetchPetsListInfinite(
-  searchParamsPath: string,
-  pageLimit: number
-) {
-  return useInfiniteQuery({
-    queryKey: PET_QUERY_KEYS.list(searchParamsPath),
-    queryFn: (pageParams) =>
-      fetchPetsInfinite(pageParams.pageParam, searchParamsPath, pageLimit),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => lastPage.nextPage,
-    enabled: pageLimit > 0,
-  });
-}
-
-export function useFetchPetById(petId: string) {
-  return useQuery({
-    queryKey: PET_QUERY_KEYS.detail(petId),
-    queryFn: () => fetchPetById(petId),
-    enabled: !!petId,
-  });
-}
+const { data, isError, isPending, fetchNextPage } = useInfiniteQuery({
+  ...petQueries.list(searchParams, pageLimit),
+  enabled: pageLimit > 0,
+});
 ```
 
 ### 4.3 Entity Layer
@@ -698,10 +687,13 @@ export interface PetInfiniteResponse {
 
 ```typescript
 // app/_entities/pet/query-keys.ts
+import { SearchParams } from '@/app/_types/props';
+
 export const PET_QUERY_KEYS = {
   all: ['pets'] as const,
   lists: () => [...PET_QUERY_KEYS.all, 'list'] as const,
-  list: (params: string) => [...PET_QUERY_KEYS.all, 'list', params] as const,
+  list: (filters: SearchParams, pageLimit: number) =>
+    [...PET_QUERY_KEYS.all, 'list', filters, pageLimit] as const,
   details: () => [...PET_QUERY_KEYS.all, 'detail'] as const,
   detail: (id: string) => [...PET_QUERY_KEYS.all, 'detail', id] as const,
 } as const;
@@ -711,54 +703,77 @@ export const PET_PUBLIC_QUERY_KEYS = PET_QUERY_KEYS.all;
 
 #### Queries (Operações de Leitura)
 
-A API devolve a lista no formato HAL: os pets ficam em `_embedded.pets` e a paginação em `page`.
+A API devolve a lista no formato HAL: os pets ficam em `_embedded.pets` e a paginação em `page`. Cada entidade expõe as opções do TanStack Query (`queryOptions` e `infiniteQueryOptions`), com a chave e a função juntas, e lê pela instância `api`.
 
 ```typescript
 // app/_entities/pet/queries.ts
-import axios from 'axios';
-import { Pet, PetInfiniteResponse } from './model';
+import api from '@/app/_lib/api/axios-instance';
+import { SearchParams } from '@/app/_types/props';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { Pet, PetInfiniteResponse, PetPage } from './model';
+import { PET_QUERY_KEYS } from './query-keys';
 
-export async function fetchPets(params?: string): Promise<{ pets: Pet[] }> {
-  const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/pets${params}`
-  );
-
-  const pets = response.data._embedded.pets;
-
-  return pets;
+interface PetListResponse {
+  _embedded?: { pets: Pet[] };
+  page?: PetPage;
 }
 
-export async function fetchPetsInfinite(
+function withoutEmptyFilters(filters: SearchParams): SearchParams {
+  return Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value)
+  ) as SearchParams;
+}
+
+async function fetchPetsPage(
+  filters: SearchParams,
   pageParam: number,
-  searchParams: string,
   pageLimit: number
 ): Promise<PetInfiniteResponse> {
-  const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/pets${searchParams}&page=${pageParam}&size=${pageLimit}&sort=createDate,asc`
-  );
+  const { data } = await api.get<PetListResponse>('/pets', {
+    params: {
+      ...filters,
+      page: pageParam,
+      size: pageLimit,
+      sort: 'createDate,asc',
+    },
+  });
+
+  const page = data.page;
+  const nextPage =
+    page && page.number + 1 < page.totalPages ? page.number + 1 : null;
 
   return {
-    data: response.data._embedded?.pets || [],
-    currentPage: response.data.page.number,
-    nextPage:
-      response.data.page.number + 1 < response.data.page.totalPages
-        ? response.data.page.number + 1
-        : null,
+    data: data._embedded?.pets ?? [],
+    currentPage: page?.number ?? pageParam,
+    nextPage,
   };
 }
 
-export async function fetchPetById(id: string): Promise<Pet[]> {
-  const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_API_URL}/pets?id=${id}`
-  );
+async function fetchPetById(id: string): Promise<Pet | null> {
+  const { data } = await api.get<PetListResponse>('/pets', { params: { id } });
 
-  const pet = response.data._embedded.pets;
-
-  return pet;
+  return data._embedded?.pets[0] ?? null;
 }
-```
 
-> **Nota**: As leituras de pet ainda chamam o `axios` direto. Código novo usa a instância `api` de `@/app/_lib/api/axios-instance`, como as mutations abaixo.
+export const petQueries = {
+  list: (filters: SearchParams, pageLimit: number) => {
+    const activeFilters = withoutEmptyFilters(filters);
+
+    return infiniteQueryOptions({
+      queryKey: PET_QUERY_KEYS.list(activeFilters, pageLimit),
+      queryFn: ({ pageParam }) =>
+        fetchPetsPage(activeFilters, pageParam, pageLimit),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => lastPage.nextPage,
+    });
+  },
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: PET_QUERY_KEYS.detail(id),
+      queryFn: () => fetchPetById(id),
+    }),
+};
+```
 
 #### Mutations (Operações de Escrita)
 
@@ -1290,7 +1305,7 @@ pnpm test:coverage    # Executa testes com relatório de cobertura
 1. Criar pasta em `app/_entities/[nome-entidade]/`
 2. Adicionar arquivos:
    - `model.ts`: interfaces e tipos
-   - `queries.ts`: operações de leitura (se aplicável)
+   - `queries.ts`: opções de leitura do TanStack Query, `queryOptions` e `infiniteQueryOptions` (se aplicável)
    - `mutations.ts`: operações de escrita (se aplicável)
    - `query-keys.ts`: chaves do React Query (se aplicável)
    - `index.ts`: exporta o que as outras camadas usam

@@ -2,28 +2,28 @@
 
 ## Visão geral
 
-Tipos do pet, leitura da lista e do detalhe na API e as chaves de cache do React Query. O hook `app/pet/_hooks/use-pet-data.ts` usa `fetchPetsInfinite`, `fetchPetById` e `PET_QUERY_KEYS`. Não há `index.ts`: importe direto do arquivo.
+Tipos do pet, as opções do TanStack Query para ler a lista e o detalhe na API e as chaves de cache. `PetsList` e `PetDetails` de `app/pet` usam `petQueries` direto com `useInfiniteQuery` e `useQuery`. Não há `index.ts`: importe direto do arquivo.
 
 ## Interface
 
 - `Pet`: `id`, `name`, `birthDate`, `specie`, `gender`, `weight`, `description`, `location`, `avatar`, `images` e `shelterResponseCompact` (um `Shelter`). [model.ts:Pet]
 - `PetImage`, `PetPage`, `PetInfiniteResponse` (`data`, `currentPage`, `nextPage`). [model.ts:PetInfiniteResponse]
-- `fetchPets(params)`: `GET /pets{params}`, devolve `_embedded.pets`. Nenhuma tela usa; só os testes. [queries.ts:fetchPets]
-- `fetchPetsInfinite(pageParam, searchParams, pageLimit)`: `GET /pets{searchParams}&page=..&size=..&sort=createDate,asc`. [queries.ts:fetchPetsInfinite]
-- `fetchPetById(id)`: `GET /pets?id={id}`, devolve um array. [queries.ts:fetchPetById]
-- `PET_QUERY_KEYS`: `all`, `lists()`, `list(params)`, `details()`, `detail(id)`, todas começando com `'pets'`. [query-keys.ts:PET_QUERY_KEYS]
+- `petQueries.list(filters: SearchParams, pageLimit: number)`: `infiniteQueryOptions` de `GET /pets` com os filtros, `page`, `size: pageLimit` e `sort: 'createDate,asc'` em `params`. Cada página vira um `PetInfiniteResponse`. [queries.ts:petQueries]
+- `petQueries.detail(id: string)`: `queryOptions` de `GET /pets?id={id}`. Devolve `Pet`, ou `null` quando a API não manda `_embedded` (nenhum pet com esse id). [queries.ts:petQueries]
+- `PET_QUERY_KEYS`: `all`, `lists()`, `list(filters, pageLimit)`, `details()`, `detail(id)`, todas começando com `'pets'`. [query-keys.ts:PET_QUERY_KEYS]
 - `PET_PUBLIC_QUERY_KEYS`: igual a `PET_QUERY_KEYS.all`. [query-keys.ts:PET_PUBLIC_QUERY_KEYS]
 - `mutations.ts` não exporta nada; só tem um comentário. [mutations.ts]
 
 ## Invariantes
 
-- `fetchPetsInfinite` concatena `&page=` direto em `searchParams`, então `searchParams` precisa já ter o `?`. `buildSearchParamsPath` de `app/_lib` garante isso. [queries.ts:fetchPetsInfinite]
-- `nextPage` é `number + 1` enquanto `number + 1 < totalPages`, senão `null`. [queries.ts:fetchPetsInfinite]
+- Os filtros vazios (`undefined` e `''`) saem antes de entrar na chave e nos `params`: `{}` e `{ species: '' }` dão a mesma chave e o mesmo pedido. [queries.ts:withoutEmptyFilters]
+- A chave da lista inclui `pageLimit`, porque ele muda o `size` de cada página. [query-keys.ts:PET_QUERY_KEYS]
+- `nextPage` é `number + 1` enquanto `number + 1 < totalPages`, senão `null`. Sem `_embedded`, a página vem com `data: []`; sem `page`, com `nextPage: null` e `currentPage` igual ao `pageParam` pedido (`PetsList` usa `currentPage` como `key`). [queries.ts:fetchPetsPage]
 - As chaves começam com `'pets'`, e o logout do `AuthProvider` preserva no cache justamente as queries com esse prefixo. Mudar o prefixo faz a lista de pets sumir no logout. [query-keys.ts:PET_PUBLIC_QUERY_KEYS]
 
 ## Efeitos colaterais
 
-- Rede: um `GET` à API por chamada. [queries.ts:fetchPets] [queries.ts:fetchPetsInfinite] [queries.ts:fetchPetById]
+- Rede: um `GET` à API por página ou por detalhe, pela instância `api` de `app/_lib/api` (refresh no 401 e timeout de 30 s). [queries.ts:fetchPetsPage] [queries.ts:fetchPetById]
 
 ## Verificação
 

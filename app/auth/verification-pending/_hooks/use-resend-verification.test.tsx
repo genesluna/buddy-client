@@ -69,7 +69,7 @@ describe('useResendVerification', () => {
   });
 
   it('returns isPending true while mutation is in progress', async () => {
-    let resolveResend: (value: unknown) => void;
+    let resolveResend: (value: void) => void;
     mockAccountMutations.requestEmailVerification.mockImplementation(
       () =>
         new Promise((resolve) => {

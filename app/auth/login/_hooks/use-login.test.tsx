@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useLogin } from './use-login';
 import * as authMutations from '../../../_entities/auth/mutations';
 import * as useAuthModule from '../../../_entities/auth/use-auth';
+import { AuthResponse } from '../../../_entities/auth/model';
 import { AxiosError } from 'axios';
 import { ReactNode } from 'react';
 
@@ -44,7 +45,7 @@ describe('useLogin', () => {
   });
 
   it('calls login mutation and sets auth state on success', async () => {
-    const authResponse = {
+    const authResponse: AuthResponse = {
       profiles: [{ name: 'Test', description: 'desc', profileType: 'SHELTER' }],
     };
     mockAuthMutations.login.mockResolvedValue(authResponse);
@@ -105,7 +106,7 @@ describe('useLogin', () => {
   });
 
   it('returns isPending true while mutation is in progress', async () => {
-    let resolveLogin: (value: unknown) => void;
+    let resolveLogin: (value: AuthResponse) => void;
     mockAuthMutations.login.mockImplementation(
       () =>
         new Promise((resolve) => {
