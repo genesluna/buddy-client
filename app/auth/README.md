@@ -1,0 +1,27 @@
+# auth
+
+## Visão geral
+
+Segmento `/auth` do App Router: login, cadastro, verificação pendente e confirmação de email. O fluxo de conta nova é `/auth/register`, depois `/auth/verification-pending?email=`, depois `/auth/verify-email?token=` (pelo link do email) e por fim `/auth/login`. Nesta pasta fica só o error boundary do segmento; não há `layout.tsx`.
+
+## Interface
+
+- `AuthError` (export default): error boundary do Next.js para o segmento `/auth`, com props `error` (`Error & { digest?: string }`) e `reset`. `[error.tsx:AuthError]`
+- `login`: [README](./login/README.md). Rota `/auth/login` com o formulário de login e a mutation `useLogin`.
+- `register`: [README](./register/README.md). Rota `/auth/register` com o formulário de cadastro, o schema e a mutation `useRegister`.
+- `verification-pending`: [README](./verification-pending/README.md). Rota `/auth/verification-pending` com o aviso e o reenvio do email de verificação.
+- `verify-email`: [README](./verify-email/README.md). Rota `/auth/verify-email` que confirma o email pelo token da URL.
+
+## Invariantes
+
+- `error.tsx` é componente cliente (`'use client'`), exigência do Next.js para error boundary. `[error.tsx:AuthError]`
+- O código do erro (`error.digest`) só aparece na tela quando existe. `[error.tsx:AuthError]`
+
+## Efeitos colaterais
+
+- Ao receber um erro, chama `reportError(error, { source: 'AuthError', digest })`. Hoje isso faz `console.error` em desenvolvimento e nada em produção. `[error.tsx:AuthError]`
+- "Tentar novamente" chama `reset`, e "Voltar para home" é um `Link` para `/`. `[error.tsx:AuthError]`
+
+## Verificação
+
+- `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/auth` (inclui `error.test.tsx` e os testes das subpastas).
