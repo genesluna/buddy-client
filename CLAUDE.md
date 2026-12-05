@@ -166,4 +166,21 @@ Tests are co-located with source files using the `.test.ts` or `.test.tsx` exten
 - **fix/\***: Bug fixes (branch from develop)
 - **hotfix/\***: Urgent fixes (branch from main)
 
-Use squash and merge for PRs to develop.
+PRs to `develop` are squashed, and PRs to `main` (the "Deploy: Dev to Main" PR) land as a merge commit. The GitHub rulesets only allow those methods on each branch.
+
+### Releases
+
+Every push to `main` runs semantic-release (`.github/workflows/release.yml`, config in `.releaserc.json`). It reads the conventional titles of the PRs squashed into `develop` since the last tag, creates the `vX.Y.Z` tag and a GitHub Release with notes in Portuguese. It commits nothing and publishes nothing to npm.
+
+| PR titles since the last release | New version |
+|---|---|
+| only `fix:`, `perf:` or `revert:` | patch |
+| at least one `feat:` | minor |
+| a `!` (`feat!:`) or `BREAKING CHANGE` in the PR description | minor while the app is on 0.x, major from 1.0.0 on |
+| only `refactor:`, `docs:`, `style:`, `test:`, `build:`, `ci:`, `chore:` | none (the deploy still happens) |
+
+The `PR title` check (a required check on `develop`) blocks a PR whose title is outside this format, because the squashed title is what semantic-release reads. While the app is on 0.x, `.releaserc.json` has a release rule that turns a breaking change into a minor; delete it in the release that should become 1.0.0. If the release job fails or times out after it pushed the tag but before the GitHub Release exists, its last step deletes that tag, and the next push to `main` (or a re-run) releases the version again. If that step did not run, delete the tag by hand (`git push origin :refs/tags/vX.Y.Z`) and re-run the workflow.
+
+The baseline tag `v0.1.4` sits on develop's `04514fd`, not on main: the old deploys were squashed into main, so only that develop commit has the shipped history as ancestors, and the first merge-commit deploy then announces only what is new.
+
+Hotfix PRs into `main` land as merge commits, so their commit messages must be conventional too. Never squash the deploy PR into `main` (only the admin bypass allows it): it hides every title behind "Deploy: Dev to Main", and before the first merge-commit release it would even re-release old commits from the last 2024 tag.

@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    if: ${{ github.repository == 'genesluna/buddy-client' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # creates the tag and the GitHub Release
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the pnpm store
+        id: pnpm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Create the release
+        id: release
+        run: pnpm exec semantic-release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # semantic-release pushes the tag before it creates the GitHub Release. A tag left without its
+      # Release makes a re-run see no new commits and release nothing, so this step deletes it.
+      - name: Remove a tag left without its GitHub Release
+        if: ${{ always() && (steps.release.outcome == 'failure' || steps.release.outcome == 'cancelled') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          for tag in $(git tag --points-at HEAD --list 'v*'); do
+            git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null || continue
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$api/releases/tags/$tag")
+            if [ "$code" = 404 ]; then
+              curl -sS --fail-with-body -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$api/git/refs/tags/$tag"
+              echo "::warning::Deleted $tag, which had no GitHub Release. Re-run this workflow to release it again."
+            fi
+          done
