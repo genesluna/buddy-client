@@ -22,7 +22,9 @@ import { AxiosError } from 'axios';
 
 const loginSchema = z.object({
   email: string().email('Insira um email válido'),
-  password: string().min(8, 'A senha deve ter pelo menos 8 caracteres'),
+  password: string()
+    .min(6, 'A senha deve ter pelo menos 6 caracteres')
+    .max(16, 'A senha deve ter no máximo 16 caracteres'),
 });
 
 type LoginData = z.infer<typeof loginSchema>;
@@ -76,6 +78,7 @@ export default function LoginForm() {
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit(handleLogin)}
       className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
@@ -123,7 +126,7 @@ export default function LoginForm() {
       </Field>
 
       {apiError && (
-        <p className='text-center text-sm text-error' role='alert' aria-live='polite'>
+        <p className='text-center text-sm text-error lg:text-left' role='alert' aria-live='polite'>
           {apiError}
         </p>
       )}
@@ -140,18 +143,17 @@ export default function LoginForm() {
           Entrar
         </Button>
         <Button
-          aria-label='Resetar a senha'
           type='button'
           className='w-full xl:w-72'
           disabled={isPending}
           onClick={() => {
             if (!isPending) {
-              router.push('/auth/reset-password');
+              router.push('/auth/forgot-password');
             }
           }}
           variant='outline'
         >
-          Resetar a senha
+          Esqueci a senha
         </Button>
       </div>
       <Button

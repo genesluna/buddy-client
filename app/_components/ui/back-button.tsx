@@ -13,7 +13,7 @@ export default function BackButton() {
       size='icon'
       aria-label='voltar'
       className='absolute left-8 top-12 text-white not-disabled:not-aria-disabled:hover:bg-transparent'
-      onClick={() => router.back()}
+      onClick={() => (window.history.length > 1 ? router.back() : router.push('/'))}
     >
       <ArrowCircleLeft size={40} />
     </Button>

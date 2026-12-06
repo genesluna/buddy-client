@@ -85,6 +85,8 @@ O `<body>` tem um degradê vertical de `--background-start-rgb` (`#EEF7FF`) até
 
 Phosphor Icons (`@phosphor-icons/react`). No `Button`, o ícone vai como filho, antes do texto. Nos campos, o ícone vai dentro de um `InputGroupAddon`, com `size={28}` e `text-content-200/75`.
 
+As telas de autenticação não têm ícone grande acima do título: o design original não usa. A rodinha de carregamento de "Verificando seu email..." fica, porque mostra que a tela está trabalhando.
+
 ## Componentes base
 
 Ficam em `app/_components/ui/`. Use estes antes de criar um novo.
@@ -92,7 +94,7 @@ Ficam em `app/_components/ui/`. Use estes antes de criar um novo.
 | Componente | Arquivo | Resumo |
 |---|---|---|
 | `Button` | `button.tsx` | Do shadcn. `variant`: `default` (sólido, `brand-600`), `outline`, `ghost`, `link`. `size`: `default` (50 px de altura), `sm`, `icon`, `icon-sm`. Texto e ícone vão como filhos: `<Button><SignIn size={28} /> Entrar</Button>`. Para link, use `asChild`: `<Button asChild><Link href='/'>Início</Link></Button>`. Tem `isLoading`, que troca os ícones pelo `Spinner` e desabilita o botão (não funciona com `asChild`). |
-| `Field`, `FieldLabel`, `FieldError` | `field.tsx` | Do shadcn. Junta rótulo, campo e erro. Marque o erro no campo (`aria-invalid`), não no `Field`: o `data-invalid` do `Field` pinta tudo de vermelho. O `FieldError` só aparece quando tem texto, já tem `role='alert'` e fica sempre alinhado à esquerda. Em formulário com `lg:gap-8`, ponha `lg:[&>*:has([data-slot=field-error])]:-mb-4` no `form`: o campo com erro fica a 16 px do próximo, e não a 32. |
+| `Field`, `FieldLabel`, `FieldError` | `field.tsx` | Do shadcn. Junta rótulo, campo e erro. Marque o erro no campo (`aria-invalid`), não no `Field`: o `data-invalid` do `Field` pinta tudo de vermelho. O `FieldError` só aparece quando tem texto, já tem `role='alert'` e fica sempre alinhado à esquerda. Em formulário com `lg:gap-8`, ponha `lg:[&>*:has([data-slot=field-error])]:-mb-4` no `form`; com `gap-8` em todas as larguras, ponha `[&>*:has([data-slot=field-error])]:-mb-4`, sem o `lg:`. Assim o campo com erro fica a 16 px do próximo, e não a 32. |
 | `Input` | `input.tsx` | Do shadcn, com as medidas do app (56 px de altura, fundo `content-600`, borda `brand-600` no hover e no foco, vermelha com `aria-invalid`). |
 | `InputGroup`, `InputGroupAddon`, `InputGroupInput` | `input-group.tsx` | Do shadcn. Campo com ícone à esquerda. O ícone fica a 16 px da borda e o texto a 57 px, como no campo antigo. |
 | `Textarea` | `textarea.tsx` | Do shadcn, com as mesmas cores e bordas do `Input`. |
@@ -123,7 +125,7 @@ Os componentes do shadcn usam ícones do Lucide (`lucide-react`). O resto do app
 ### Onde mostrar cada aviso
 
 - **Confirmação de uma ação que deu certo** (email reenviado, dados salvos): toast, com `toast.success('...')`.
-- **Erro de um formulário** (senha errada, email já cadastrado, muitas tentativas): texto dentro do formulário, embaixo dos campos e acima do botão, com `role='alert'`, na cor `text-error`. O erro fica visível enquanto a pessoa corrige, e o leitor de tela anuncia o erro junto do formulário. Um toast sumiria depois de alguns segundos.
+- **Erro de um formulário** (senha errada, email já cadastrado, muitas tentativas): texto dentro do formulário, embaixo dos campos e acima do botão, com `role='alert'`, na cor `text-error`. Nas telas de autenticação, ele segue o alinhamento do texto: no meio abaixo de 1024 px e à esquerda a partir de 1024 px (`text-center lg:text-left`). O erro fica visível enquanto a pessoa corrige, e o leitor de tela anuncia o erro junto do formulário. Um toast sumiria depois de alguns segundos.
 - Não mostre um toast de sucesso para uma ação que ainda não chega à API.
 
 Para juntar classes, use `cn()` de `app/_lib/utils.ts`. Ele combina `clsx` e `tailwind-merge`, então a classe passada por último ganha quando duas classes conflitam.

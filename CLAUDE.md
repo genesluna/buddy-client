@@ -76,8 +76,8 @@ The project uses a hybrid Feature-Sliced Design architecture adapted for Next.js
 app/
 ├── _entities/        # Layer 1: Domain models, data operations, and domain state
 │   ├── account/
-│   │   ├── model.ts     # AccountRequest, ConfirmEmailRequest, ResendVerificationRequest
-│   │   └── mutations.ts # registerAccount, requestEmailVerification, confirmEmailVerification
+│   │   ├── model.ts     # AccountRequest, ConfirmEmailRequest, ResendVerificationRequest, ForgotPasswordRequest, ResetPasswordRequest
+│   │   └── mutations.ts # registerAccount, requestEmailVerification, confirmEmailVerification, requestPasswordReset, resetPassword
 │   ├── auth/
 │   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType
 │   │   ├── mutations.ts    # login, logout API operations
@@ -127,6 +127,8 @@ app/
     │   ├── login/         # Login page with _components/, _hooks/
     │   ├── register/      # Registration page with _components/, _hooks/, _config/
     │   ├── verify-email/  # Email verification page
+    │   ├── forgot-password/  # Request a password reset link
+    │   ├── reset-password/   # Set a new password from the email link
     │   └── verification-pending/  # Pending verification page
     ├── contact/
     └── about/

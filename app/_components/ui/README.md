@@ -37,7 +37,7 @@ Exportações nomeadas, exceto onde indicado.
 
 ## Efeitos colaterais
 
-- `BackButton` chama `router.back()` do `next/navigation` no clique `[back-button.tsx:BackButton]`.
+- `BackButton` chama `router.back()` do `next/navigation` no clique. Numa aba sem página anterior (`window.history.length` igual a 1, como um link de email aberto numa aba nova), vai para `/` com `router.push` `[back-button.tsx:BackButton]`.
 - `InputGroupAddon` move o foco para o `input` do grupo no clique `[input-group.tsx:InputGroupAddon]`.
 - `SelectContent` renderiza a lista num portal do Radix, fora da árvore DOM do campo `[select.tsx:SelectContent]`.
 - `Toaster` monta a área dos avisos do `sonner`; os avisos vêm das chamadas a `toast` de `sonner` em qualquer parte do app `[sonner.tsx:Toaster]`. Ele já fica montado em `app/layout.tsx`.
@@ -45,5 +45,5 @@ Exportações nomeadas, exceto onde indicado.
 
 ## Verificação
 
-- Testes: `button.test.tsx` e `sonner.test.tsx`.
+- Testes: `back-button.test.tsx`, `button.test.tsx` e `sonner.test.tsx`.
 - Rodar: `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_components/ui`

@@ -35,11 +35,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - O menu do `HamburgerNav` não fecha com a tecla Esc nem com um toque fora dele: só pelo botão de fechar e pelos links `[hamburger-nav.tsx:HamburgerNav]`. Achado do `/code-review high` no PR 6.
 - Só no `next dev`, e ao acaso: o console avisa `logo_round.svg was preloaded using link preload but not used within a few seconds`. Visto 3 vezes em cerca de 100 visitas (login em 375 e 1024 px, about em 375 px), sem um passo que o repita. Nunca apareceu no build de produção (3 varreduras, todas as telas, 4 larguras). O logo com `priority` está aqui e no `HorizontalLayout` `[page-header.tsx:PageHeader]` `[../layouts/horizontal-layout.tsx:HorizontalLayout]`. Achado na varredura final do PR 4c.
 
-## `app/auth/login/_components`
-
-- A senha mínima aqui (8) é diferente da do cadastro (6 a 16, em `register/_config/register-schema.ts`) e da API, cujo `AuthRequest` aceita de 6 a 16 caracteres. Uma conta com senha de 6 ou 7 caracteres não passa por este formulário. O `loginSchema` também não tem máximo. `[login-form.tsx:loginSchema]`
-- O `<form>` não tem `noValidate` (o cadastro e a verificação pendente têm). Então a checagem nativa do navegador para `type='email'` pode rodar antes do Zod. `[login-form.tsx:LoginForm]`
-
 ## `app/auth/register/_config`
 
 - `formatPhoneNumber` tira o código do país só quando o valor chega de uma vez começando com `+55` (colar ou preenchimento automático). Um `+` digitado à mão some na hora, então quem digita `+5581912345678` tecla por tecla fica com `(55) 81912-3456`, que o schema aceita. Achado do `/code-review high` no PR 6 [register-schema.ts:formatPhoneNumber].
@@ -48,6 +43,15 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 ## `app/auth/register/_components`
 
 - A tela espera 409 para email já cadastrado, mas a API responde 400 (`EmailAlreadyRegisteredException` usa `HttpStatus.BAD_REQUEST`). Então um email repetido mostra "Dados inválidos. Verifique os campos.", e o ramo do 409 ("Este email já está cadastrado") nunca dispara com a API atual. A correção pode ser dos dois lados: a API passa a responder 409, ou a tela deixa de depender dele. `[register-form.tsx:RegisterForm]`
+
+## `app/auth/forgot-password/_components`
+
+- Um email que o Zod aceita, mas que passa dos limites do `@Email` do back-end (parte antes do `@` com mais de 64 caracteres, ou um pedaço do domínio com mais de 63), recebe `400` e cai em "Não foi possível enviar o link. Tente novamente.", que nunca vai dar certo. Achado do `/code-review high` no PR 7. `[forgot-password-content.tsx:ForgotPasswordContent]`
+
+## `app/auth/reset-password/_components`
+
+- Quando a resposta não chega (tempo esgotado de 30 s no `axios`, queda da conexão ou erro do proxy), a tela mostra "Não foi possível salvar a nova senha. Tente novamente.", mas a API pode ter gravado a senha e gastado o token. Se a pessoa tentar de novo, recebe "Este link venceu ou já foi usado." sem saber que a senha nova já vale. Achado do `/code-review high` no PR 7. `[reset-password-content.tsx:toApiError]`
+- O `onSuccess` e o `onError` ficam nas opções do `useMutation`, então rodam mesmo depois que a tela sai. Se a pessoa toca na seta ou no logo enquanto o envio não volta, o toast "Senha alterada" aparece e o `router.replace('/auth/login')` tira a pessoa da página nova. Sem internet, o envio fica parado na fila (`networkMode` padrão `online`) e segue se a conexão voltar em até 5 minutos (`gcTime`), com o mesmo efeito. Achado do Codex e do `/code-review high` no PR 7. `[../_hooks/use-reset-password.ts:useResetPassword]`
 
 ## `app/auth/verification-pending/_components`
 

@@ -84,7 +84,7 @@ O projeto utiliza uma arquitetura híbrida **Feature-Sliced Design (FSD)** adapt
 ```
 app/
 ├── _entities/        # Camada 1: Modelos de domínio, operações e estado de domínio
-│   ├── account/      # Models e mutations de registro/verificação de email
+│   ├── account/      # Models e mutations de registro, verificação de email e senha esquecida
 │   ├── auth/         # Models, mutations, context e hooks de autenticação
 │   ├── pet/          # Models, queries, mutations e query-keys de pets
 │   ├── shelter/      # Models de abrigos
@@ -107,7 +107,7 @@ app/
 │
 └── [feature]/        # Camada 4: Rotas de features (UI e páginas)
     ├── pet/          # UI: listagem, detalhes e adoção de pets
-    ├── auth/         # UI: páginas de login, registro, verificação (fluxos)
+    ├── auth/         # UI: páginas de login, registro, verificação, esqueci a senha e nova senha (fluxos)
     ├── contact/      # UI: formulário de contato
     └── about/        # UI: página sobre
 ```

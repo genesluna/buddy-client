@@ -40,7 +40,7 @@ describe('LoginForm', () => {
     expect(screen.getByPlaceholderText('Email')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Senha')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Resetar a senha' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Esqueci a senha' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Registrar novo abrigo' })).toBeInTheDocument();
   });
 
@@ -64,27 +64,39 @@ describe('LoginForm', () => {
     });
   });
 
-  it('shows validation error for short password', async () => {
+  it.each([
+    ['12345', 'A senha deve ter pelo menos 6 caracteres'],
+    ['12345678901234567', 'A senha deve ter no máximo 16 caracteres'],
+  ])('shows validation error for password %p', async (password, message) => {
     const user = userEvent.setup();
     render(<LoginForm />, { wrapper: createWrapper() });
 
-    const passwordInput = screen.getByPlaceholderText('Senha');
-    await user.type(passwordInput, '1234567');
+    await user.type(screen.getByPlaceholderText('Senha'), password);
+    await user.tab();
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('enables "Entrar" with a 6-character password, as the API accepts', async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />, { wrapper: createWrapper() });
+
+    await user.type(screen.getByPlaceholderText('Email'), 'test@example.com');
+    await user.type(screen.getByPlaceholderText('Senha'), '123456');
     await user.tab();
 
     await waitFor(() => {
-      expect(screen.getByText('A senha deve ter pelo menos 8 caracteres')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
     });
   });
 
-  it('navigates to reset-password when clicking "Resetar a senha"', async () => {
+  it('navigates to forgot-password when clicking "Esqueci a senha"', async () => {
     const user = userEvent.setup();
     render(<LoginForm />, { wrapper: createWrapper() });
 
-    const resetButton = screen.getByRole('button', { name: 'Resetar a senha' });
-    await user.click(resetButton);
+    await user.click(screen.getByRole('button', { name: 'Esqueci a senha' }));
 
-    expect(mockPush).toHaveBeenCalledWith('/auth/reset-password');
+    expect(mockPush).toHaveBeenCalledWith('/auth/forgot-password');
   });
 
   it('navigates to register when clicking "Registrar novo abrigo"', async () => {

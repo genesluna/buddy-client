@@ -46,8 +46,8 @@ app/
 ├── _entities/        # Camada 1: Modelos de domínio, operações de dados e estado
 │   ├── account/
 │   │   ├── index.ts
-│   │   ├── model.ts        # AccountRequest, ConfirmEmailRequest, ResendVerificationRequest
-│   │   └── mutations.ts    # registerAccount, requestEmailVerification, confirmEmailVerification
+│   │   ├── model.ts        # AccountRequest, ConfirmEmailRequest, ResendVerificationRequest, ForgotPasswordRequest, ResetPasswordRequest
+│   │   └── mutations.ts    # registerAccount, requestEmailVerification, confirmEmailVerification, requestPasswordReset, resetPassword
 │   ├── auth/
 │   │   ├── index.ts
 │   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType
@@ -127,6 +127,14 @@ app/
     │   ├── verify-email/
     │   │   ├── _components/
     │   │   └── _hooks/
+    │   ├── forgot-password/
+    │   │   ├── _components/
+    │   │   ├── _hooks/
+    │   │   └── _config/
+    │   ├── reset-password/
+    │   │   ├── _components/
+    │   │   ├── _hooks/
+    │   │   └── _config/
     │   └── verification-pending/
     │       ├── _components/
     │       ├── _hooks/
@@ -529,7 +537,10 @@ import { useLogin } from '../_hooks/use-login';
 
 const loginSchema = z.object({
   email: z.string().email('Insira um email válido'),
-  password: z.string().min(8, 'A senha deve ter pelo menos 8 caracteres'),
+  password: z
+    .string()
+    .min(6, 'A senha deve ter pelo menos 6 caracteres')
+    .max(16, 'A senha deve ter no máximo 16 caracteres'),
 });
 
 type LoginData = z.infer<typeof loginSchema>;
@@ -567,7 +578,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(handleLogin)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={handleSubmit(handleLogin)} className="flex flex-col gap-4">
       <Field>
         <Input
           type="email"

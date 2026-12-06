@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-Segmento `/auth` do App Router: login, cadastro, verificação pendente e confirmação de email. O fluxo de conta nova é `/auth/register`, depois `/auth/verification-pending?email=`, depois `/auth/verify-email?token=` (pelo link do email) e por fim `/auth/login`. Nesta pasta fica só o error boundary do segmento; não há `layout.tsx`.
+Segmento `/auth` do App Router: login, cadastro, verificação pendente, confirmação de email, "esqueci a senha" e nova senha. O fluxo de conta nova é `/auth/register`, depois `/auth/verification-pending?email=`, depois `/auth/verify-email?token=` (pelo link do email) e por fim `/auth/login`. O fluxo de senha esquecida é `/auth/login`, depois `/auth/forgot-password`, depois `/auth/reset-password?token=` (pelo link do email) e de volta a `/auth/login`. Nesta pasta fica só o error boundary do segmento; não há `layout.tsx`.
 
 ## Interface
 
@@ -11,6 +11,8 @@ Segmento `/auth` do App Router: login, cadastro, verificação pendente e confir
 - `register`: [README](./register/README.md). Rota `/auth/register` com o formulário de cadastro, o schema e a mutation `useRegister`.
 - `verification-pending`: [README](./verification-pending/README.md). Rota `/auth/verification-pending` com o aviso e o reenvio do email de verificação.
 - `verify-email`: [README](./verify-email/README.md). Rota `/auth/verify-email` que confirma o email pelo token da URL.
+- `forgot-password`: [README](./forgot-password/README.md). Rota `/auth/forgot-password` que pede o link para criar uma nova senha.
+- `reset-password`: [README](./reset-password/README.md). Rota `/auth/reset-password` que grava a nova senha pelo token da URL.
 
 ## Invariantes
 
