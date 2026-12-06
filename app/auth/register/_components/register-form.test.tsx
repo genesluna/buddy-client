@@ -4,6 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import RegisterForm from './register-form';
 
 const mockPush = jest.fn();
+const mockRegisterMutate = jest.fn();
+
+jest.mock('../_hooks/use-register', () => ({
+  useRegister: () => ({ mutate: mockRegisterMutate, isPending: false }),
+}));
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -35,7 +40,7 @@ describe('RegisterForm', () => {
     render(<RegisterForm />, { wrapper: createWrapper() });
 
     expect(screen.getByPlaceholderText('Email')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Telefone (apenas números)')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Telefone com DDD')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Senha (6-16 caracteres)')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Confirme a senha')).toBeInTheDocument();
     expect(screen.getByLabelText(/Li e aceito os/)).toBeInTheDocument();
@@ -67,12 +72,48 @@ describe('RegisterForm', () => {
     const user = userEvent.setup();
     render(<RegisterForm />, { wrapper: createWrapper() });
 
-    const phoneInput = screen.getByPlaceholderText('Telefone (apenas números)');
+    const phoneInput = screen.getByPlaceholderText('Telefone com DDD');
     await user.type(phoneInput, '12');
     await user.tab();
 
     await waitFor(() => {
-      expect(screen.getByText('O telefone deve ter pelo menos 4 dígitos')).toBeInTheDocument();
+      expect(screen.getByText('Digite o telefone com DDD')).toBeInTheDocument();
+    });
+  });
+
+  it('masks the phone while typing and lets backspace clear it', async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm />, { wrapper: createWrapper() });
+
+    const phoneInput = screen.getByPlaceholderText('Telefone com DDD');
+    await user.type(phoneInput, '81912345678');
+    expect(phoneInput).toHaveValue('(81) 91234-5678');
+
+    await user.type(phoneInput, '{backspace}'.repeat(11));
+    expect(phoneInput).toHaveValue('');
+  });
+
+  it('sends only the phone digits to the API', async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm />, { wrapper: createWrapper() });
+
+    await user.type(screen.getByPlaceholderText('Email'), 'test@example.com');
+    await user.type(screen.getByPlaceholderText('Telefone com DDD'), '81912345678');
+    await user.type(screen.getByPlaceholderText('Senha (6-16 caracteres)'), 'password123');
+    await user.type(screen.getByPlaceholderText('Confirme a senha'), 'password123');
+    await user.click(screen.getByRole('checkbox'));
+    await user.tab();
+    const submitButton = screen.getByRole('button', { name: 'Criar conta' });
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    await user.click(submitButton);
+
+    await waitFor(() => {
+      expect(mockRegisterMutate).toHaveBeenCalledWith({
+        email: 'test@example.com',
+        phoneNumber: '81912345678',
+        password: 'password123',
+        termsOfUserConsent: true,
+      });
     });
   });
 
@@ -155,7 +196,7 @@ describe('RegisterForm', () => {
     render(<RegisterForm />, { wrapper: createWrapper() });
 
     expect(screen.getByPlaceholderText('Email')).toHaveAttribute('type', 'email');
-    expect(screen.getByPlaceholderText('Telefone (apenas números)')).toHaveAttribute('type', 'tel');
+    expect(screen.getByPlaceholderText('Telefone com DDD')).toHaveAttribute('type', 'tel');
     expect(screen.getByPlaceholderText('Senha (6-16 caracteres)')).toHaveAttribute('type', 'password');
     expect(screen.getByPlaceholderText('Confirme a senha')).toHaveAttribute('type', 'password');
   });
@@ -164,7 +205,7 @@ describe('RegisterForm', () => {
     render(<RegisterForm />, { wrapper: createWrapper() });
 
     expect(screen.getByPlaceholderText('Email')).toHaveAttribute('autocomplete', 'email');
-    expect(screen.getByPlaceholderText('Telefone (apenas números)')).toHaveAttribute('autocomplete', 'tel');
+    expect(screen.getByPlaceholderText('Telefone com DDD')).toHaveAttribute('autocomplete', 'tel');
     expect(screen.getByPlaceholderText('Senha (6-16 caracteres)')).toHaveAttribute('autocomplete', 'new-password');
     expect(screen.getByPlaceholderText('Confirme a senha')).toHaveAttribute('autocomplete', 'new-password');
   });

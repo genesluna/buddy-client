@@ -10,12 +10,13 @@ Formulário de cadastro de conta. Valida com `registerSchema`, envia pela mutati
 
 ## Invariantes
 
-- O botão "Criar conta" só habilita com o formulário válido e sem envio em andamento (`disabled={!isValid || isPending}`). `[register-form.tsx:RegisterForm]`
+- O botão "Criar conta" só habilita com o formulário válido e sem envio em andamento (`disabled={!isValid || isPending}`). Durante o envio, os campos, a caixa dos termos e "Já tenho uma conta" também ficam desligados. `[register-form.tsx:RegisterForm]`
 - A validação roda em `onBlur`, com `criteriaMode: 'all'`, e o `<form>` tem `noValidate` para o Zod ser a única validação na tela. `[register-form.tsx:RegisterForm]`
 - `termsOfUserConsent` começa `false`. `[register-form.tsx:RegisterForm]`
 - `confirmPassword` não vai para a API: `handleRegister` envia só `email`, `phoneNumber`, `password` e `termsOfUserConsent`. `[register-form.tsx:handleRegister]`
+- O campo de telefone mostra a máscara de `formatPhoneNumber` enquanto a pessoa digita, e `phoneNumber` vai para a API só com os dígitos. `[register-form.tsx:RegisterForm]`
 - Erro da API por status: 409 vira "Este email já está cadastrado", 400 vira "Dados inválidos. Verifique os campos.", 429 vira "Muitas tentativas. Aguarde antes de tentar novamente.", qualquer erro fora de 409, 400 e 429 vira "Erro ao criar conta. Tente novamente.". `[register-form.tsx:RegisterForm]`
-- Mexer em qualquer campo ou na caixa dos termos apaga a mensagem de erro da API. `[register-form.tsx:clearApiError]`
+- Mexer em qualquer campo ou na caixa dos termos apaga a mensagem de erro da API, e um novo envio também. `[register-form.tsx:clearApiError]`
 
 ## Efeitos colaterais
 

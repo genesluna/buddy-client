@@ -23,7 +23,9 @@ export function MainNav({ navLinks, ...props }: MainNavProps) {
             >
               <Link
                 href={href}
-                className='text-xl font-medium capitalize text-content-200'
+                className={cn('text-xl font-medium capitalize text-content-200', {
+                  'border-b-2 border-solid border-current': pathname === href,
+                })}
               >
                 {name}
               </Link>

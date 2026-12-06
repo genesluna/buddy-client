@@ -266,7 +266,7 @@ import { useLogin } from '@/app/auth/login/_hooks/use-login'; // ERRO!
 export interface Pet {
   id: string;
   name: string;
-  birthDate: string;
+  birthDate: string | null;
   specie: string;
   gender: string;
   // ...
@@ -410,7 +410,7 @@ const contactSchema = z.object({ ... });         // contact-form.tsx
 // Configurações/Options: camelCase
 // =====================================================
 export const filterOptions = [
-  { label: 'Espécie', name: 'species', options: ['Cão', 'Gato', 'Réptil', 'Peixe'] },
+  { label: 'Espécie', name: 'species', options: ['Cão', 'Gato', 'Pássaro', 'Réptil', 'Peixe'] },
   { label: 'Sexo', name: 'gender', options: ['Macho', 'Fêmea'] },
 ];
 ```
@@ -450,7 +450,7 @@ export default function PetListCard({ pet, priority = false }: PetCardProps) {
 
   return (
     <Link
-      href={`pet/details?id=${pet.id}#`}
+      href={`/pet/details?id=${pet.id}#`}
       aria-label={pet.name}
       className='h-[310px] w-auto rounded-3xl bg-white p-3 transition duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl'
     >
@@ -669,7 +669,7 @@ import { Shelter } from '../shelter/model';
 export interface Pet {
   id: string;
   name: string;
-  birthDate: string;
+  birthDate: string | null;
   specie: string;
   gender: string;
   weight: number;
@@ -818,9 +818,8 @@ export const registerSchema = z
     email: z.string().email('Insira um email válido'),
     phoneNumber: z
       .string()
-      .min(4, 'O telefone deve ter pelo menos 4 dígitos')
-      .max(20, 'O telefone deve ter no máximo 20 dígitos')
-      .regex(/^\d+$/, 'O telefone deve conter apenas números'),
+      .transform(onlyDigits)
+      .pipe(z.string().regex(/^[1-9]\d{9,10}$/, 'Digite o telefone com DDD')),
     password: z
       .string()
       .min(6, 'A senha deve ter pelo menos 6 caracteres')

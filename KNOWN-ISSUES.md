@@ -9,7 +9,7 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/_components/ui`
 
-- O `Checkbox` não tem variante `aria-invalid:` nas classes `[checkbox.tsx:Checkbox]`. O cadastro passa `aria-invalid` no checkbox dos termos, mas a caixa sem marcar não ganha borda vermelha `[register-form.tsx:RegisterForm]`.
+- Na lista do `Select`, com o mouse parado numa opção e as setas do teclado levando o destaque para outra, as duas ficam azuis: o `hover:` segue o mouse e o `data-highlighted:` segue o teclado `[select.tsx:SelectItem]`. Achado do `/code-review high` no PR 6.
 
 ## `app/_entities/auth`
 
@@ -19,8 +19,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/_lib`
 
-- `calculateAgeFromBirthDate` lê `new Date('AAAA-MM-DD')` como UTC e compara com o dia e o mês locais. No Brasil (UTC-3), a idade sobe um dia antes do aniversário: em 2026-12-05, `'2020-12-06'` dá 6 em vez de 5. `birthDateToHumanReadableAge` herda o erro. [utils.ts:calculateAgeFromBirthDate]
-- `birthDateToHumanReadableAge` só usa plural com idade maior que 1: idade 0 vira `"0 ano de idade"`. [utils.ts:birthDateToHumanReadableAge]
 - `reportError` só faz algo com `NODE_ENV === 'development'`. Fora disso não envia nem registra nada: ainda não há serviço de erros ligado. [error-reporting.ts:reportError]
 
 ## `app/_lib/api`
@@ -31,21 +29,21 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 ## `app/_widgets/page-footer`
 
 - Os quatro links de redes sociais (Facebook, Linkedin, Youtube, Instagram) apontam para `#` `[social-icons.tsx:SocialIcons]`.
-- O texto de direitos é fixo: "© 2024. Todos os direitos reservados." `[page-footer.tsx:PageFooter]`.
 
 ## `app/_widgets/page-header`
 
-- O menu do `HamburgerNav` abre e fecha só pelos dois botões; clicar num link não muda `isOpen` `[hamburger-nav.tsx:HamburgerNav]`. Ir para outra página do `VerticalLayout` remonta o cabeçalho e zera o estado. Tocar no link da rota atual (por exemplo `home` em `/`) deixa o menu aberto por cima da página. O menu deve fechar no clique do link.
-- No menu aberto, os `<li>` são filhos diretos de uma `<div>`, sem `<ul>` `[hamburger-nav.tsx:HamburgerNav]`. A marcação de lista é inválida.
-- O botão de fechar o menu não tem nome acessível: só um `svg` com `aria-hidden` e nenhum `aria-label` `[hamburger-nav.tsx:HamburgerNav]`.
-- Cada link do menu tem ``aria-label={`Menu item ${name}`}`` `[hamburger-nav.tsx:HamburgerNav]`. O nome acessível em inglês substitui o texto visível em português.
-- No `MainNav`, o item `login` nunca recebe o sublinhado de link ativo, porque esse ramo não confere o `pathname` `[main-nav.tsx:MainNav]`. O `HamburgerNav` sublinha. Hoje não aparece, porque `/auth/login` usa o `HorizontalLayout` e não tem cabeçalho.
+- O menu do `HamburgerNav` não fecha com a tecla Esc nem com um toque fora dele: só pelo botão de fechar e pelos links `[hamburger-nav.tsx:HamburgerNav]`. Achado do `/code-review high` no PR 6.
 - Só no `next dev`, e ao acaso: o console avisa `logo_round.svg was preloaded using link preload but not used within a few seconds`. Visto 3 vezes em cerca de 100 visitas (login em 375 e 1024 px, about em 375 px), sem um passo que o repita. Nunca apareceu no build de produção (3 varreduras, todas as telas, 4 larguras). O logo com `priority` está aqui e no `HorizontalLayout` `[page-header.tsx:PageHeader]` `[../layouts/horizontal-layout.tsx:HorizontalLayout]`. Achado na varredura final do PR 4c.
 
 ## `app/auth/login/_components`
 
 - A senha mínima aqui (8) é diferente da do cadastro (6 a 16, em `register/_config/register-schema.ts`) e da API, cujo `AuthRequest` aceita de 6 a 16 caracteres. Uma conta com senha de 6 ou 7 caracteres não passa por este formulário. O `loginSchema` também não tem máximo. `[login-form.tsx:loginSchema]`
 - O `<form>` não tem `noValidate` (o cadastro e a verificação pendente têm). Então a checagem nativa do navegador para `type='email'` pode rodar antes do Zod. `[login-form.tsx:LoginForm]`
+
+## `app/auth/register/_config`
+
+- `formatPhoneNumber` tira o código do país só quando o valor chega de uma vez começando com `+55` (colar ou preenchimento automático). Um `+` digitado à mão some na hora, então quem digita `+5581912345678` tecla por tecla fica com `(55) 81912-3456`, que o schema aceita. Achado do `/code-review high` no PR 6 [register-schema.ts:formatPhoneNumber].
+- Colar um telefone com ramal (`+55 (11) 3234-5678 ramal 123`) junta o ramal aos dígitos e corta em 11: o campo mostra outro número válido (`(11) 32345-6781`) e o schema aceita. Um número com 13 dígitos colado sem o `+` (`5581912345678`) tem o mesmo efeito: vira `(55) 81912-3456`. Achados do Codex e do `/code-review high` no PR 6 [register-schema.ts:formatPhoneNumber].
 
 ## `app/auth/register/_components`
 
@@ -69,21 +67,15 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/_components`
 
+- Um pet com `birthDate` nulo ou inválido (o banco aceita) mostra o ícone de calendário sozinho no card, porque `birthDateToHumanReadableAge` devolve `''` e a linha da idade aparece sempre. Hoje todos os pets da API têm data. Achado do `/code-review high` no PR 6 [pet-list-card.tsx:PetListCard].
 - Depois que a próxima página falha, uma recarga em segundo plano (ao voltar para a aba) limpa o estado de erro da próxima página no TanStack Query, mesmo quando a recarga também falha. O botão "Tentar novamente" some, e o sentinela, ainda na tela, pede a página que falhou mais uma vez sem clique. Se ela falhar de novo, o aviso e o botão voltam. Achado do Codex no PR 4 [pets-list.tsx:PetsList].
 - O aviso de falha da próxima página (`<p role='status'>`) entra na tela já com o texto. A maioria dos leitores de tela só anuncia mudanças numa região `role='status'` que já existia, então quem usa leitor de tela pode não ouvir que a lista parou. O botão "Tentar novamente" continua acessível pelo teclado [pets-list.tsx:PetsList].
 - A pré-carga das fotos (`priority` nos cards com índice menor que `pageLimit / 2`) usa o `pageLimit` lido uma vez ao montar. Se a janela muda de largura depois, a pré-carga continua a da largura antiga: ao ampliar de 1024 para 1440 px, a terceira foto da primeira linha fica `lazy`; ao reduzir, ela fica com `priority` na segunda linha. Achado do Codex no PR 4c [pets-list.tsx:PetsList].
-- O link do card é relativo (`pet/details?id=<id>#`, sem `/` no início). Ele só resolve para `/pet/details` porque o card é renderizado na home [pet-list-card.tsx:PetListCard].
 - Uma foto do card que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet. Na foto padrão, o `alt` continua "Foto de <nome>". Achados do `/code-review high` no PR 5 [pet-list-card.tsx:PetListCard].
-- A idade vem de `birthDateToHumanReadableAge`, que mostra "0 ano de idade" para pets com menos de um ano: não conta meses, e o plural só vale para `age > 1` [app/_lib/utils.ts:birthDateToHumanReadableAge].
-
-## `app/pet/_config`
-
-- O back-end aceita cinco espécies (`Cão`, `Gato`, `Pássaro`, `Réptil`, `Peixe`, no enum `Species` do buddy-api), e o filtro oferece quatro. Não dá para filtrar `Pássaro` pela tela [filter-options.ts:filterOptions].
 
 ## `app/pet/adoption`
 
-- A página não busca o pet: o nome do título vem da URL sem validação. Sem `name` na query, o título mostra o texto literal "Adote a undefined" [page.tsx:AdoptionPage].
-- A página não exporta `metadata`, ao contrário de `/pet/details`. O título da aba fica o do layout raiz [page.tsx:AdoptionPage].
+- A página não busca o pet: o nome do título e o `id` do formulário vêm da URL sem conferir se o pet existe [page.tsx:AdoptionPage].
 
 ## `app/pet/adoption/_components`
 
@@ -92,6 +84,7 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/details/_components`
 
+- Um pet com `birthDate` nulo ou inválido mostra o ícone de calendário sozinho, como no card da lista. Achado do `/code-review high` no PR 6 [pet-details-card.tsx:PetDetailsCard].
 - A mensagem de erro do detalhe ("Algo não saiu como esperado.") entra no lugar do skeleton sem `role='alert'` nem `role='status'`, então quem usa leitor de tela não ouve que a página falhou. A lista da home tem o mesmo bloco. Achado do `/code-review high` no PR 4c [pet-details.tsx:PetDetails] [../../_components/pets-list.tsx:PetsList].
 - O `alt` da foto do abrigo é o texto em inglês `'shelter avatar'`, numa interface em português [pet-details-shelter-card.tsx:PetDetailsShelterCard].
 - Os nomes das miniaturas da galeria seguem a posição (avatar é a 1, fotos de 2 a 4), não só as que têm foto. Um pet sem avatar e com duas fotos tem "Mostrar foto 2" e "Mostrar foto 3", sem "foto 1". Hoje todos os pets da API têm avatar. Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
@@ -100,7 +93,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - Uma foto que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet: a falha é guardada pela URL, e a nova busca traz a mesma URL. Vale para o card do abrigo e a galeria. Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery] [pet-details-shelter-card.tsx:PetDetailsShelterCard].
 - Na foto padrão, a foto grande continua com o `alt` "Foto de <nome>", e o leitor de tela anuncia uma foto que não existe [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - O link "Página do abrigo" aponta para `#` [pet-details-shelter-card.tsx:PetDetailsShelterCard].
-- A idade vem de `birthDateToHumanReadableAge`, que mostra "0 ano de idade" para pets com menos de um ano [pet-details-card.tsx:PetDetailsCard].
 
 ## `public/scripts`
 
@@ -111,4 +103,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `scripts`
 
-- As regras `boundaries` do `eslint.config.mjs` repetem a tabela de camadas, mas as duas verificações já discordam em dois pontos. Uma camada privada que importa uma rota (por exemplo `_lib` importando de `app/pet`) é erro no ESLint (`default: 'disallow'`) e passa neste script. E o ESLint desliga `boundaries/element-types` nos `*.test.ts(x)`, enquanto este script confere as importações dos testes também: um teste em `_lib` que importa de `_entities` reprova no `pnpm validate:architecture` e passa no `pnpm lint`. [eslint.config.mjs:boundaries/element-types] [validate-architecture.ts:validateImports]
+- O ESLint não classifica os arquivos de rota como `features`: o padrão `app/[!_]*/**` de `boundaries/elements` não casa com `app/about/page.tsx`, então `boundaries/element-types` não aponta uma camada privada que importa uma rota (medido no PR 6 com `@/app/about/page` e `../about/page` em `app/_lib`). Só o `pnpm validate:architecture` reprova esse caso. Achado do Codex no PR 6 [../eslint.config.mjs:boundaries/elements].
+- O validador resolve o caminho relativo a partir de `app/` e não classifica um destino que sai de `app/` e volta (`../../app/about/page` em `app/_lib`): essa grafia passa. Achado do Codex no PR 6 [validate-architecture.ts:resolveImportPath].
+- Uma camada privada que importa um arquivo da raiz de `app/` (por exemplo `@/app/layout`) reprova certo, mas a mensagem fala de uma rota: `Layer "_widgets" cannot import from feature "layout"`. `getLayerFromImport` trata todo primeiro segmento sem `_` como rota. Pelo mesmo motivo, uma rota que importa um arquivo da raiz (`@/app/layout` em `app/pet/...`) reprova com `cross-feature-import`. Achados do `/code-review high` e do drift no PR 6 [validate-architecture.ts:getLayerFromImport].

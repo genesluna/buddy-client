@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AxiosError } from 'axios';
 import {
+  formatPhoneNumber,
   registerSchema,
   RegisterFormData,
 } from '../_config/register-schema';
@@ -121,13 +122,14 @@ export default function RegisterForm() {
           </InputGroupAddon>
           <InputGroupInput
             id='phone-number'
-            placeholder='Telefone (apenas números)'
+            placeholder='Telefone com DDD'
             type='tel'
             autoComplete='tel'
             disabled={isPending}
             {...phoneRegister}
             onChange={(e) => {
               clearApiError();
+              e.target.value = formatPhoneNumber(e.target.value);
               phoneRegister.onChange(e);
             }}
             aria-invalid={!!errors.phoneNumber?.message}
@@ -231,7 +233,7 @@ export default function RegisterForm() {
         </p>
       )}
 
-      <div className='flex flex-col items-center justify-center gap-4'>
+      <div className='flex flex-col items-center gap-4 lg:items-start'>
         <Button
           type='submit'
           aria-label='Criar conta'

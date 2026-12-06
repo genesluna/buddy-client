@@ -11,7 +11,7 @@ Os arquivos importam apenas `cn` de `@/app/_lib/utils` e outros arquivos desta p
 Exportações nomeadas, exceto onde indicado.
 
 - `Button`, `buttonVariants` `[button.tsx:Button]` `[button.tsx:buttonVariants]`. Props: `variant` (`default`, `outline`, `ghost`, `link`), `size` (`default`, `sm`, `icon`, `icon-sm`), `asChild`, `isLoading`.
-- `BackButton`, exportação padrão `[back-button.tsx:BackButton]`. Botão de voltar sem props, com `aria-label='voltar'` e as classes fixas `absolute left-8 top-12 text-white`. Só fica no lugar certo dentro de um ancestral posicionado: hoje é o `header` `relative` do `HorizontalLayout` `[horizontal-layout.tsx:HorizontalLayout]`.
+- `BackButton`, exportação padrão `[back-button.tsx:BackButton]`. Botão de voltar sem props: um `Button` `variant='ghost'` `size='icon'`, com `aria-label='voltar'`, as classes fixas `absolute left-8 top-12 text-white` e sem o fundo do hover do ghost. Só fica no lugar certo dentro de um ancestral posicionado: hoje é o `header` `relative` do `HorizontalLayout` `[horizontal-layout.tsx:HorizontalLayout]`.
 - `Checkbox` `[checkbox.tsx:Checkbox]`. Recebe as props do `Checkbox.Root` do Radix.
 - `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup`, `FieldLegend`, `FieldSeparator`, `FieldSet`, `FieldContent`, `FieldTitle` `[field.tsx:Field]`. `Field` aceita `orientation` (`vertical`, `horizontal`, `responsive`). `FieldError` aceita `errors?: Array<{ message?: string } | undefined>` `[field.tsx:FieldError]`. `FieldLegend` aceita `variant` (`legend`, `label`) `[field.tsx:FieldLegend]`.
 - `ImageSkeleton`, exportação padrão `[image-skeleton.tsx:ImageSkeleton]`. Prop: `className`.
@@ -32,7 +32,7 @@ Exportações nomeadas, exceto onde indicado.
 - `FieldTitle` usa o mesmo `data-slot="field-label"` do `FieldLabel` `[field.tsx:FieldTitle]`, então os seletores de `field-label` pegam os dois.
 - No `InputGroupAddon`, o `onClick` próprio vem antes de `{...props}` `[input-group.tsx:InputGroupAddon]`: passar `onClick` substitui o foco automático no `input`. Esse foco procura só `input`, não `textarea`, e ignora cliques dentro de um `button`.
 - `SelectContent` usa `position="popper"`, `align="center"` e `sideOffset={8}` por padrão `[select.tsx:SelectContent]`.
-- `Toaster` fixa `theme='light'` e os ícones de cada tipo de aviso; as props passadas vêm depois e podem trocar esses valores `[sonner.tsx:Toaster]`.
+- `Toaster` fixa `theme='light'`, os ícones de cada tipo de aviso, a fonte herdada e as cores e o canto dos avisos (no `style`); as props passadas vêm depois e podem trocar esses valores `[sonner.tsx:Toaster]`.
 - Têm `'use client'`: `back-button.tsx`, `checkbox.tsx`, `field.tsx`, `input-group.tsx`, `label.tsx`, `select.tsx`, `separator.tsx` e `sonner.tsx`. Os outros podem ser renderizados no servidor.
 
 ## Efeitos colaterais

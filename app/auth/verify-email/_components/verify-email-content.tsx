@@ -67,7 +67,7 @@ export default function VerifyEmailContent() {
   }, [token, confirmEmail]);
 
   return (
-    <div className='flex w-full max-w-[467px] flex-col items-center text-center'>
+    <div className='flex w-full max-w-[467px] flex-col items-center text-center lg:items-start lg:text-left'>
       {status === 'loading' && (
         <>
           <div

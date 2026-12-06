@@ -19,6 +19,15 @@ const petWithAvatar = (avatar: string | null) =>
 const photo = () => screen.getByRole('img', { name: 'Foto de Lupita' });
 
 describe('PetListCard', () => {
+  it('links to the pet details with an absolute path', () => {
+    render(<PetListCard pet={petWithAvatar(LUPITA_URL)} />);
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/pet/details?id=ea42dc3b-312c-42b7-84e9-f058c1d1ba41#'
+    );
+  });
+
   it('shows the pet photo with a Portuguese alt text', () => {
     render(<PetListCard pet={petWithAvatar(LUPITA_URL)} />);
 

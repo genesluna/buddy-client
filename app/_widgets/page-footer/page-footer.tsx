@@ -18,7 +18,7 @@ export default function PageFooter() {
       <SocialIcons />
 
       <p className='mt-6 text-sm text-white'>
-        © 2024. Todos os direitos reservados.
+        © {new Date().getFullYear()}. Todos os direitos reservados.
       </p>
     </footer>
   );

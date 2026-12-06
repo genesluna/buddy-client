@@ -19,26 +19,48 @@ export function isValidImageUrl(url: string | null | undefined): url is string {
   }
 }
 
-export function calculateAgeFromBirthDate(birthDate: string): number {
-  const birth = new Date(birthDate);
-  const today = new Date();
+// new Date('YYYY-MM-DD') reads the date as UTC midnight, which is the previous day in Brazil.
+function parseLocalDate(value: string | null | undefined): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+  if (!match) return null;
 
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDifference = today.getMonth() - birth.getMonth();
-
-  if (
-    monthDifference < 0 ||
-    (monthDifference === 0 && today.getDate() < birth.getDate())
-  ) {
-    age--;
-  }
-
-  return age;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getMonth() === month - 1 ? date : null;
 }
 
-export function birthDateToHumanReadableAge(birthDate: string): string {
-  const age = calculateAgeFromBirthDate(birthDate);
-  return `${age} ano${age > 1 ? 's' : ''} de idade`;
+function completedMonthsSince(birth: Date): number {
+  const today = new Date();
+  let months =
+    (today.getFullYear() - birth.getFullYear()) * 12 +
+    today.getMonth() -
+    birth.getMonth();
+  if (today.getDate() < birth.getDate()) {
+    months--;
+  }
+  return Math.max(months, 0);
+}
+
+export function calculateAgeFromBirthDate(
+  birthDate: string | null | undefined
+): number | null {
+  const birth = parseLocalDate(birthDate);
+  return birth ? Math.floor(completedMonthsSince(birth) / 12) : null;
+}
+
+export function birthDateToHumanReadableAge(
+  birthDate: string | null | undefined
+): string {
+  const birth = parseLocalDate(birthDate);
+  if (!birth) return '';
+
+  const months = completedMonthsSince(birth);
+  if (months === 0) return 'Menos de 1 mês de idade';
+  if (months === 1) return '1 mês de idade';
+  if (months < 12) return `${months} meses de idade`;
+
+  const years = Math.floor(months / 12);
+  return `${years} ano${years > 1 ? 's' : ''} de idade`;
 }
 
 export function buildSearchParamsPath(

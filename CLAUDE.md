@@ -176,6 +176,7 @@ Tests are co-located with source files using the `.test.ts` or `.test.tsx` exten
 - Jest configured with `next/jest`, which also loads `next.config.mjs`
 - React Testing Library for component tests
 - axios-mock-adapter for API mocking
+- `jest.global-setup.ts` sets the time zone to `America/Sao_Paulo`, so date code is tested as it runs in Brazil (the CI machine is UTC). Setting `process.env.TZ` inside a test file has no effect
 
 Tests need `NEXT_PUBLIC_API_URL`, and Jest does not read `.env.local` (Next skips it when `NODE_ENV=test`). Always run them as `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`, the same value the CI uses.
 
