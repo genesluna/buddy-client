@@ -6,7 +6,7 @@ Só tipos do abrigo. `Shelter` é a forma resumida que vem dentro de cada `Pet`.
 
 ## Interface
 
-- `Shelter`: `nameShelter` e `avatar`. Usado em `Pet.shelterResponseCompact`. [model.ts:Shelter] [../pet/model.ts:Pet]
+- `Shelter`: `nameShelter` e `avatar` (`string | null`; a API manda `null` para abrigo sem foto). Usado em `Pet.shelterResponseCompact`. [model.ts:Shelter] [../pet/model.ts:Pet]
 - `ShelterFull`: estende `Shelter` com `id` e campos opcionais de contato e endereço. Nenhum arquivo do app importa este tipo hoje. [model.ts:ShelterFull]
 
 ## Invariantes

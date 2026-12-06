@@ -6,4 +6,4 @@ Arquivos servidos como estáticos na raiz do site pelo Next.js. Hoje a pasta só
 
 ## Subpastas e fronteiras
 
-- `scripts`: [README](./scripts/README.md). Guarda `tracker-collector.js`, carregado em todas as páginas pelo `app/layout.tsx`, que envia cada carregamento completo de página (não as navegações pelo `next/link`) para um serviço externo e pode cobrir a tela com um bloqueio "403".
+- `scripts`: [README](./scripts/README.md). Guarda `tracker-collector.js`, carregado em todas as páginas em produção (`VERCEL_ENV=production`) pelo `app/layout.tsx`, que envia cada carregamento completo de página (não as navegações pelo `next/link`) para um serviço externo e pode cobrir a tela com um bloqueio "403".

@@ -4,13 +4,14 @@ import PetDetailsPageSkeleton from './pet-details-page-skeleton';
 import PetDetailsImgageGallery from './pet-details-image-gallery';
 import PetDetailsShelterCard from './pet-details-shelter-card';
 import { petQueries } from '@/app/_entities/pet/queries';
+import { Button } from '@/app/_components/ui/button';
 import { useScrollTop } from '@/app/_hooks/use-scroll-top';
 import { useQuery } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 import PetDetailsCard from './pet-details-card';
 
 export default function PetDetails({ petId }: { petId: string }) {
-  const { data, error, isPending, isError } = useQuery(
+  const { data, isPending, isError, refetch } = useQuery(
     petQueries.detail(petId)
   );
 
@@ -21,9 +22,17 @@ export default function PetDetails({ petId }: { petId: string }) {
   }
 
   if (isError && data === undefined) {
-    console.error('Pet data Error:', error);
-    return null;
-    // TODO: Handle error. Toast?
+    return (
+      <section className='flex grow flex-col items-center justify-center'>
+        <span className='text-6xl'>😿</span>
+        <span className='mt-2 text-lg text-content-200'>
+          Algo não saiu como esperado.
+        </span>
+        <Button variant='outline' className='mt-6' onClick={() => refetch()}>
+          Tentar novamente
+        </Button>
+      </section>
+    );
   }
 
   if (data === null) {

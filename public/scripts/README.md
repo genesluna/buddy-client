@@ -2,14 +2,14 @@
 
 ## Visão geral
 
-Scripts servidos como arquivos estáticos em `/scripts/...`, sem passar pelo bundler. Hoje só há `tracker-collector.js`, escrito pelo desenvolvedor do back-end. O `app/layout.tsx` carrega o arquivo em todas as páginas com `next/script` (`id="tracker-collector"`, `strategy="afterInteractive"`).
+Scripts servidos como arquivos estáticos em `/scripts/...`, sem passar pelo bundler. Hoje só há `tracker-collector.js`, escrito pelo desenvolvedor do back-end. Em produção (`VERCEL_ENV=production`), o `app/layout.tsx` carrega o arquivo em todas as páginas com `next/script` (`id="tracker-collector"`, `strategy="afterInteractive"`). Local e preview não carregam o script.
 
 O script registra cada carregamento completo de página num serviço externo. As navegações feitas pelo `next/link` não recarregam o layout raiz, então não são registradas, e o `uri` enviado é só o da página de entrada. Ele também pode cobrir a tela inteira com um aviso "403 Acesso Negado". Ele roda no navegador do visitante e fala direto com terceiros, fora do proxy `/backend`.
 
 ## Interface
 
 - `tracker-collector.js` não exporta nada. É uma função `async` autoexecutável que roda uma vez a cada carregamento completo de página. [tracker-collector.js:(async function ())]
-- Carregado por `app/layout.tsx` com `<Script id="tracker-collector" src="/scripts/tracker-collector.js" strategy="afterInteractive" />`. [app/layout.tsx:Script]
+- Carregado por `app/layout.tsx` com `<Script id="tracker-collector" src="/scripts/tracker-collector.js" strategy="afterInteractive" />`, só quando `process.env.VERCEL_ENV === 'production'`. [app/layout.tsx:RootLayout]
 
 ## Invariantes
 
@@ -33,5 +33,5 @@ O script registra cada carregamento completo de página num serviço externo. As
 
 ## Verificação
 
-- Este arquivo não tem testes e está fora do ESLint e do `pnpm validate:architecture`. Para conferir: carregar o app com `pnpm dev` e olhar a aba Network e o Application/Storage do navegador.
+- Este arquivo não tem testes e está fora do ESLint e do `pnpm validate:architecture`. Para conferir: o `pnpm dev` não carrega o script (só entra com `VERCEL_ENV=production`). Rodar `VERCEL_ENV=production pnpm build && VERCEL_ENV=production pnpm start` e olhar a aba Network e o Application/Storage do navegador.
 - Comandos do projeto, que não cobrem este arquivo: `pnpm lint`, `pnpm validate:architecture` e `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`.

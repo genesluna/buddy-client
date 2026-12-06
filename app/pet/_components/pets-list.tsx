@@ -67,15 +67,21 @@ export default function PetsList({
 
   return (
     <section className='mb-14'>
-      {data?.pages.map((page) => {
+      {data?.pages.map((page, pageIndex) => {
         return (
           <ul key={page.currentPage}>
             <li
               key={page.currentPage}
               className='mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
             >
-              {page.data.map((pet) => {
-                return <PetListCard key={pet.id} pet={pet} />;
+              {page.data.map((pet, index) => {
+                return (
+                  <PetListCard
+                    key={pet.id}
+                    pet={pet}
+                    priority={pageIndex === 0 && index < pageLimit / 2}
+                  />
+                );
               })}
             </li>
           </ul>

@@ -32,7 +32,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 - Os quatro links de redes sociais (Facebook, Linkedin, Youtube, Instagram) apontam para `#` `[social-icons.tsx:SocialIcons]`.
 - O texto de direitos é fixo: "© 2024. Todos os direitos reservados." `[page-footer.tsx:PageFooter]`.
-- O `Image` do logo do rodapé tem `priority` `[page-footer.tsx:PageFooter]`. Toda página do `VerticalLayout` pré-carrega uma imagem que fica abaixo da dobra. Só o logo do cabeçalho precisa disso `[page-header.tsx:PageHeader]`.
 
 ## `app/_widgets/page-header`
 
@@ -41,6 +40,7 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - O botão de fechar o menu não tem nome acessível: só um `svg` com `aria-hidden` e nenhum `aria-label` `[hamburger-nav.tsx:HamburgerNav]`.
 - Cada link do menu tem ``aria-label={`Menu item ${name}`}`` `[hamburger-nav.tsx:HamburgerNav]`. O nome acessível em inglês substitui o texto visível em português.
 - No `MainNav`, o item `login` nunca recebe o sublinhado de link ativo, porque esse ramo não confere o `pathname` `[main-nav.tsx:MainNav]`. O `HamburgerNav` sublinha. Hoje não aparece, porque `/auth/login` usa o `HorizontalLayout` e não tem cabeçalho.
+- Só no `next dev`, e ao acaso: o console avisa `logo_round.svg was preloaded using link preload but not used within a few seconds`. Visto 3 vezes em cerca de 100 visitas (login em 375 e 1024 px, about em 375 px), sem um passo que o repita. Nunca apareceu no build de produção (3 varreduras, todas as telas, 4 larguras). O logo com `priority` está aqui e no `HorizontalLayout` `[page-header.tsx:PageHeader]` `[../layouts/horizontal-layout.tsx:HorizontalLayout]`. Achado na varredura final do PR 4c.
 
 ## `app/auth/login/_components`
 
@@ -71,8 +71,9 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 - Depois que a próxima página falha, uma recarga em segundo plano (ao voltar para a aba) limpa o estado de erro da próxima página no TanStack Query, mesmo quando a recarga também falha. O botão "Tentar novamente" some, e o sentinela, ainda na tela, pede a página que falhou mais uma vez sem clique. Se ela falhar de novo, o aviso e o botão voltam. Achado do Codex no PR 4 [pets-list.tsx:PetsList].
 - O aviso de falha da próxima página (`<p role='status'>`) entra na tela já com o texto. A maioria dos leitores de tela só anuncia mudanças numa região `role='status'` que já existia, então quem usa leitor de tela pode não ouvir que a lista parou. O botão "Tentar novamente" continua acessível pelo teclado [pets-list.tsx:PetsList].
+- A pré-carga das fotos (`priority` nos cards com índice menor que `pageLimit / 2`) usa o `pageLimit` lido uma vez ao montar. Se a janela muda de largura depois, a pré-carga continua a da largura antiga: ao ampliar de 1024 para 1440 px, a terceira foto da primeira linha fica `lazy`; ao reduzir, ela fica com `priority` na segunda linha. Achado do Codex no PR 4c [pets-list.tsx:PetsList].
+- `Pet.avatar` é tipado como `string`, mas a API aceita pet sem foto (`PetRequest.avatar` sem `@NotBlank`). Um pet sem foto põe `Image is missing required "src"` no console, no card e na galeria do detalhe. Hoje os 24 pets da API têm foto. Achado do `/code-review high` no PR 4c; a imagem padrão é do PR 5 [pet-list-card.tsx:PetListCard] [../details/_components/pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - O link do card é relativo (`pet/details?id=<id>#`, sem `/` no início). Ele só resolve para `/pet/details` porque o card é renderizado na home [pet-list-card.tsx:PetListCard].
-- Toda imagem de `PetListCard` tem `priority`, então todos os cards da lista infinita são pré-carregados, não só os do topo da tela [pet-list-card.tsx:PetListCard].
 - O `alt` da foto do card é o texto em inglês `'pet photo'`, numa interface em português [pet-list-card.tsx:PetListCard].
 - A idade vem de `birthDateToHumanReadableAge`, que mostra "0 ano de idade" para pets com menos de um ano: não conta meses, e o plural só vale para `age > 1` [app/_lib/utils.ts:birthDateToHumanReadableAge].
 
@@ -92,7 +93,7 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/details/_components`
 
-- Em erro da busca, escreve `console.error('Pet data Error:', error)` a cada render e devolve `null` (há um `// TODO: Handle error. Toast?`). O usuário vê uma página vazia, sem mensagem [pet-details.tsx:PetDetails].
+- A mensagem de erro do detalhe ("Algo não saiu como esperado.") entra no lugar do skeleton sem `role='alert'` nem `role='status'`, então quem usa leitor de tela não ouve que a página falhou. A lista da home tem o mesmo bloco. Achado do `/code-review high` no PR 4c [pet-details.tsx:PetDetails] [../../_components/pets-list.tsx:PetsList].
 - O link "Página do abrigo" aponta para `#` [pet-details-shelter-card.tsx:PetDetailsShelterCard].
 - `pet-details-image-gallery.tsx` usa `useState` sem `'use client'`. Só funciona porque é importado por `PetDetails`, que é client component [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - As miniaturas são `<Image>` com `onClick`, sem papel de botão, `tabIndex` nem tratamento de teclado. A troca de imagem só funciona com mouse ou toque [pet-details-image-gallery.tsx:PetDetailsImgageGallery].

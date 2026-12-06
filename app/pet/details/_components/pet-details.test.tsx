@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { Component, ReactNode } from 'react';
 import { Pet } from '@/app/_entities/pet/model';
@@ -64,6 +65,7 @@ describe('PetDetails', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     mock.restore();
     queryClient.clear();
   });
@@ -100,6 +102,29 @@ describe('PetDetails', () => {
     expect(queryClient.getQueryState(petQueries.detail(PET_ID).queryKey)?.status).toBe('error');
     expect(screen.getByRole('heading', { name: 'Lupita' })).toBeInTheDocument();
     consoleError.mockRestore();
+  });
+
+  it('shows an error message without logging to the console when the pet fails to load', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mock.onGet('/pets').reply(500);
+    renderDetails();
+
+    expect(await screen.findByText('Algo não saiu como esperado.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it('loads the pet again from the error message with the retry button', async () => {
+    mock.onGet('/pets').replyOnce(500);
+    renderDetails();
+
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' });
+    mock.onGet('/pets').reply(200, { _embedded: { pets: [pet] } });
+    await userEvent.click(retry);
+
+    expect(await screen.findByRole('heading', { name: 'Lupita' })).toBeInTheDocument();
+    expect(screen.queryByText('Algo não saiu como esperado.')).not.toBeInTheDocument();
   });
 
   it('shows the not found page when the API has no pet with that id', async () => {

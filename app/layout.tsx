@@ -45,11 +45,13 @@ export default function RootLayout({
             <SpeedInsights />
           </AuthProvider>
         </ReactQueryProvider>
-        <Script
-          id="tracker-collector"
-          src="/scripts/tracker-collector.js"
-          strategy="afterInteractive"
-        />
+        {process.env.VERCEL_ENV === 'production' && (
+          <Script
+            id="tracker-collector"
+            src="/scripts/tracker-collector.js"
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );
