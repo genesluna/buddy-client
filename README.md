@@ -24,7 +24,7 @@ A Buddy foi criada para facilitar e tornar mais seguro o processo de adoção de
 - **Estado do cliente:** Zustand (instalado; ainda não há store)
 - **Formulários:** React Hook Form + Zod
 - **Avisos (toasts):** Sonner
-- **Ícones:** Phosphor Icons
+- **Ícones:** Phosphor Icons no app; `lucide-react` dentro dos componentes do shadcn/ui
 - **HTTP Client:** Axios
 
 ## 🚀 Começando
@@ -60,8 +60,6 @@ O endereço termina em `/api/v1`. O navegador não chama a API direto: o Next re
 
 Os testes também precisam dessa variável, e o Jest não lê o `.env.local`. Rode sempre `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`.
 
-A Vercel define `VERCEL_ENV` (`production`, `preview` ou `development`). O app só carrega o rastreador quando ela vale `production`. Não ponha essa variável no `.env.local`.
-
 ### Comandos
 
 ```bash
@@ -88,6 +86,7 @@ app/
 │   ├── auth/         # Models, mutations, context e hooks de autenticação
 │   ├── pet/          # Models, queries, mutations e query-keys de pets
 │   ├── shelter/      # Models de abrigos
+│   ├── terms/        # Model, queries e query-keys dos termos de uso
 │   └── user/         # Models de usuários
 │
 ├── _widgets/         # Camada 2: Blocos de UI compostos
@@ -126,20 +125,20 @@ app/
 Cada pasta com código tem um `README.md` com o que ela oferece (interface), o que o código garante e outro código usa (invariantes), o que ela mexe fora de si (efeitos colaterais) e como conferir. Comece por aqui:
 
 - `app`: [README](./app/README.md). Layout raiz, página inicial, telas de erro e 404, e todas as camadas e rotas.
-- `public`: [README](./public/README.md). Arquivos estáticos; o único código é o script do rastreador.
+- `public`: [README](./public/README.md). Arquivos estáticos; o único código é o script do rastreador, hoje desligado.
 - `scripts`: [README](./scripts/README.md). Validação das convenções de arquitetura (`pnpm validate:architecture`).
 
 ### Regras que valem para o projeto inteiro
 
 - O navegador nunca chama a API direto: quando `NEXT_PUBLIC_API_URL` começa com `http://` ou `https://`, o `next.config.mjs` repassa `/backend/*` para ela e troca a variável por `/backend` no bundle. Por isso, as chamadas à API só funcionam no navegador. Com qualquer outro valor (vazio ou relativo) não há proxy e a variável fica como está.
-- Os tokens de login ficam só em cookies httpOnly `SameSite=Strict` do back-end. O app guarda no `localStorage` os perfis de quem fez login (chave `buddy_user`); o rastreador de `public/scripts` também grava lá (`is_ip_banned`) e no `sessionStorage` (`session_location_cache`).
+- Os tokens de login ficam só em cookies httpOnly `SameSite=Strict` do back-end. O app guarda no `localStorage` os perfis de quem fez login (chave `buddy_user`). O rastreador de `public/scripts` está desligado e não grava nada.
 - As importações seguem as camadas do [Guia de Arquitetura](ARCHITECTURE.md); o `pnpm validate:architecture` barra as erradas (o ESLint pega só parte delas; ver `KNOWN-ISSUES.md`). Os dois deixam os arquivos de teste de fora dessa regra.
 - O Jest roda no fuso `America/Sao_Paulo` (`jest.global-setup.ts`), para testar datas como no Brasil.
 
 ### Efeitos colaterais que valem para o projeto inteiro
 
 - Rede: a API do Buddy, pelo proxy `/backend` (ver `app/_lib/api` e `app/_entities`).
-- Em produção, toda página carrega o rastreador `public/scripts/tracker-collector.js`, que manda dados da visita para `ipinfo.io`, `ipwho.is` e `tracker.propresto.app` (detalhes em [public/scripts/README.md](./public/scripts/README.md)).
+- O rastreador `public/scripts/tracker-collector.js` está desligado desde o PR 8: nenhuma página carrega o script. Ele foi desligado por preocupações com a LGPD (ele manda o IP e a localização de quem visita para `ipinfo.io`, `ipwho.is` e `tracker.propresto.app`, e o site não tem página de privacidade) e porque precisamos entender melhor o que o serviço faz e se ele é necessário. O arquivo continua no repositório (detalhes em [public/scripts/README.md](./public/scripts/README.md)).
 - A Vercel Speed Insights manda métricas de desempenho em produção.
 - O `next.config.mjs` libera o `next/image` para os hosts de `app/_lib/image-hosts.json` (hoje só `res.cloudinary.com`, uma configuração de desenvolvimento), e as fotos dos pets e do abrigo usam `next/image`. Assim, o otimizador de imagens do servidor Next busca essas fotos nesses hosts. A foto padrão (`noimg.webp`) não passa pelo otimizador. Para trocar o lugar das fotos, mude só esse arquivo, seguindo as regras de [app/_lib/README.md](./app/_lib/README.md): o `next.config.mjs` e a `isValidImageUrl` leem a mesma lista.
 

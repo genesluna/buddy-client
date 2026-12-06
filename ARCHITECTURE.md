@@ -63,6 +63,10 @@ app/
 │   │   └── query-keys.ts   # PET_QUERY_KEYS
 │   ├── shelter/
 │   │   └── model.ts        # Shelter, ShelterFull
+│   ├── terms/
+│   │   ├── model.ts        # TermsVersion
+│   │   ├── queries.ts      # termsQueries (active)
+│   │   └── query-keys.ts   # TERMS_QUERY_KEYS
 │   └── user/
 │       └── model.ts        # User, UserCredentials, UserRegistration
 │
@@ -84,6 +88,7 @@ app/
 ├── _components/      # Camada 3: Componentes base compartilhados
 │   ├── ui/
 │   │   ├── button.tsx
+│   │   ├── dialog.tsx
 │   │   ├── input.tsx, input-group.tsx, textarea.tsx
 │   │   ├── checkbox.tsx, select.tsx, field.tsx, label.tsx, separator.tsx
 │   │   ├── back-button.tsx

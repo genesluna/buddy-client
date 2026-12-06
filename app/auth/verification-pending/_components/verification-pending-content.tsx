@@ -32,9 +32,7 @@ export default function VerificationPendingContent() {
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
-        if (error.response?.status === 404) {
-          setApiError('Email não encontrado. Verifique se digitou corretamente.');
-        } else if (error.response?.status === 429) {
+        if (error.response?.status === 429) {
           setApiError('Muitas tentativas. Aguarde antes de tentar novamente.');
         } else {
           setApiError('Erro ao reenviar email. Tente novamente.');
@@ -56,6 +54,8 @@ export default function VerificationPendingContent() {
       email: emailFromQuery,
     },
   });
+
+  const emailRegister = register('email');
 
   function handleResend(data: ResendFormData) {
     setApiError(null);
@@ -91,7 +91,11 @@ export default function VerificationPendingContent() {
               type='email'
               autoComplete='email'
               disabled={isPending}
-              {...register('email')}
+              {...emailRegister}
+              onChange={(e) => {
+                setApiError(null);
+                emailRegister.onChange(e);
+              }}
               aria-invalid={!!errors.email?.message}
             />
           </InputGroup>

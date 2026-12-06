@@ -6,7 +6,6 @@ import type { Metadata, Viewport } from 'next';
 import { Toaster } from '@/app/_components/ui/sonner';
 import { cn } from '@/app/_lib/utils';
 import '@/styles/globals.css';
-import Script from 'next/script';
 
 const fontSans = FontSans({
   weight: ['400', '600', '800'],
@@ -45,13 +44,6 @@ export default function RootLayout({
             <SpeedInsights />
           </AuthProvider>
         </ReactQueryProvider>
-        {process.env.VERCEL_ENV === 'production' && (
-          <Script
-            id="tracker-collector"
-            src="/scripts/tracker-collector.js"
-            strategy="afterInteractive"
-          />
-        )}
       </body>
     </html>
   );

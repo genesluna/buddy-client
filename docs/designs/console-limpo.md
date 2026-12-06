@@ -1,5 +1,7 @@
 # Checklist: console limpo (PR 4c)
 
+> Atualização do PR 8: o rastreador foi desligado em todo ambiente, e o `app/layout.tsx` não lê mais o `VERCEL_ENV`. O que este design diz sobre carregar o rastreador só em produção não vale mais; ver [cadastro-termos.md](./cadastro-termos.md).
+
 Branch `fix/console-limpo`, a partir da `develop` em `1e2c3bd`.
 
 **Base da revisão:** commit `1e2c3bd`, árvore limpa antes da primeira edição.

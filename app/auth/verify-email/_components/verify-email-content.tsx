@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { SignIn } from '@phosphor-icons/react';
+import { ArrowClockwise, SignIn } from '@phosphor-icons/react';
 import { Button } from '@/app/_components/ui/button';
 import { useConfirmEmail } from '../_hooks/use-confirm-email';
 import { AxiosError } from 'axios';
@@ -24,6 +24,7 @@ export default function VerifyEmailContent() {
 
   const [status, setStatus] = useState<VerificationStatus>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [canRetry, setCanRetry] = useState(false);
 
   const { mutate: confirmEmail } = useConfirmEmail({
     onSuccess: () => {
@@ -31,16 +32,16 @@ export default function VerifyEmailContent() {
     },
     onError: (error) => {
       setStatus('error');
-      if (error instanceof AxiosError) {
-        if (error.response?.status === 400) {
-          setErrorMessage('Token inválido ou expirado.');
-        } else if (error.response?.status === 404) {
-          setErrorMessage('Verificação não encontrada.');
-        } else {
-          setErrorMessage('Erro ao verificar email. Tente novamente.');
-        }
+      const response = error instanceof AxiosError ? error.response : undefined;
+      if (response?.status === 400 || response?.status === 404) {
+        setErrorMessage('Link inválido ou expirado.');
+      } else if (response?.status === 429) {
+        setErrorMessage('Muitas tentativas. Aguarde antes de tentar novamente.');
       } else {
-        setErrorMessage('Erro ao verificar email. Tente novamente.');
+        setErrorMessage('Não foi possível verificar o email.');
+        // The API spends the token before anything else can fail, so a retry after any
+        // server response would always get 404.
+        setCanRetry(!response);
       }
     },
   });
@@ -65,6 +66,13 @@ export default function VerifyEmailContent() {
     hasAttemptedRef.current = true;
     confirmEmail({ token });
   }, [token, confirmEmail]);
+
+  function handleRetry() {
+    if (!token) return;
+    setCanRetry(false);
+    setStatus('loading');
+    confirmEmail({ token });
+  }
 
   return (
     <div className='flex w-full max-w-[467px] flex-col items-center text-center lg:items-start lg:text-left'>
@@ -111,10 +119,17 @@ export default function VerifyEmailContent() {
             Erro na verificação
           </h1>
           <p className='mt-2 text-content-300'>{errorMessage}</p>
+          {canRetry && (
+            <Button type='button' className='mt-8 w-full lg:w-72' onClick={handleRetry}>
+              <ArrowClockwise size={28} />
+              Tentar novamente
+            </Button>
+          )}
           <Button
             type='button'
             aria-label='Ir para login'
-            className='mt-8 w-full lg:w-72'
+            className={canRetry ? 'mt-4 w-full lg:w-72' : 'mt-8 w-full lg:w-72'}
+            variant={canRetry ? 'outline' : 'default'}
             onClick={() => router.push('/auth/login')}
           >
             <SignIn size={28} />
