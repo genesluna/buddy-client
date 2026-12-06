@@ -19,6 +19,8 @@ Nenhum.
 
 ## Verificação
 
-- Não há testes nesta pasta: `pnpm test app/_widgets/page-footer` termina com erro por não achar testes.
+Teste em `page-footer.test.tsx` (o logo carrega sem pré-carga, com `loading="lazy"`).
+
+- `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_widgets/page-footer`
 - Rodar: `pnpm lint`
 - Rodar: `pnpm validate:architecture`

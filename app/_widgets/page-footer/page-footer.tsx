@@ -12,7 +12,6 @@ export default function PageFooter() {
           alt='Logo'
           width={147}
           height={56}
-          priority
         />
       </Link>
 

@@ -60,6 +60,8 @@ O endereço termina em `/api/v1`. O navegador não chama a API direto: o Next re
 
 Os testes também precisam dessa variável, e o Jest não lê o `.env.local`. Rode sempre `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`.
 
+A Vercel define `VERCEL_ENV` (`production`, `preview` ou `development`). O app só carrega o rastreador quando ela vale `production`. Não ponha essa variável no `.env.local`.
+
 ### Comandos
 
 ```bash
@@ -136,7 +138,7 @@ Cada pasta com código tem um `README.md` com o que ela oferece (interface), o q
 ### Efeitos colaterais que valem para o projeto inteiro
 
 - Rede: a API do Buddy, pelo proxy `/backend` (ver `app/_lib/api` e `app/_entities`).
-- Toda página carrega o rastreador `public/scripts/tracker-collector.js`, que manda dados da visita para `ipinfo.io`, `ipwho.is` e `tracker.propresto.app` (detalhes em [public/scripts/README.md](./public/scripts/README.md)).
+- Em produção, toda página carrega o rastreador `public/scripts/tracker-collector.js`, que manda dados da visita para `ipinfo.io`, `ipwho.is` e `tracker.propresto.app` (detalhes em [public/scripts/README.md](./public/scripts/README.md)).
 - A Vercel Speed Insights manda métricas de desempenho em produção.
 - O `next.config.mjs` libera o `next/image` para imagens de `res.cloudinary.com`, e as fotos dos pets usam `next/image`. Assim, o otimizador de imagens do servidor Next busca essas fotos no Cloudinary.
 

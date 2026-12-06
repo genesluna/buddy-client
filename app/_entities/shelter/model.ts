@@ -1,6 +1,6 @@
 export interface Shelter {
   nameShelter: string;
-  avatar: string;
+  avatar: string | null;
 }
 
 export interface ShelterFull extends Shelter {

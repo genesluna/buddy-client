@@ -159,6 +159,7 @@ Underscore-prefixed folders are private and not treated as routes by Next.js.
 ### Environment Variables
 
 - `NEXT_PUBLIC_API_URL`: Backend API base URL, including the `/api/v1` suffix
+- `VERCEL_ENV`: set by Vercel (`production`, `preview`, `development`), never by us. `app/layout.tsx` loads the tracker script only when it is `production`, so local and preview run without it. Do not put it in `.env.local`.
 
 The browser never calls the API directly. `next.config.mjs` rewrites `/backend/*` on the front's own origin to `NEXT_PUBLIC_API_URL`, and swaps the variable for `/backend` in the bundle. This runs in every environment (local, preview, production), because the API's auth cookies are `SameSite=Strict` and the browser drops them when the API is another site. So API calls only work from the browser: server code would get the relative `/backend` path. The proxy forwards the browser's `Origin` header, so the front's origin must stay on the backend CORS allowlist: an origin missing from it gets `403 Invalid CORS request` on POSTs such as login.
 

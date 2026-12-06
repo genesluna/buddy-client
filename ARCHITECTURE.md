@@ -274,7 +274,7 @@ export interface Pet {
 
 export interface Shelter {
   nameShelter: string;
-  avatar: string;
+  avatar: string | null;
 }
 
 
@@ -432,9 +432,10 @@ import Link from 'next/link';
 
 interface PetCardProps {
   pet: Pet;
+  priority?: boolean;
 }
 
-export default function PetListCard({ pet }: PetCardProps) {
+export default function PetListCard({ pet, priority = false }: PetCardProps) {
   return (
     <Link
       href={`pet/details?id=${pet.id}#`}
@@ -448,7 +449,7 @@ export default function PetListCard({ pet }: PetCardProps) {
           sizes='(max-width: 768px) 90vw, (max-width: 1280px) 40vw, (max-width: 1536px) 26vw, 18vw'
           fill
           className='rounded-2xl object-cover grayscale-0 transition duration-700 ease-in-out hover:grayscale'
-          priority
+          priority={priority}
         />
       </div>
 

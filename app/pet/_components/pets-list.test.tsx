@@ -120,6 +120,36 @@ describe('PetsList', () => {
     expect(screen.queryByText(NEXT_PAGE_ERROR)).not.toBeInTheDocument();
   });
 
+  it('preloads only the photos of the first row of the first page', async () => {
+    const firstRowPage = {
+      _embedded: {
+        pets: [
+          pet('ea42dc3b-312c-42b7-84e9-f058c1d1ba41', 'Lupita'),
+          pet('b1c2d3e4-0000-4000-8000-000000000003', 'Nina'),
+          pet('b1c2d3e4-0000-4000-8000-000000000004', 'Bento'),
+        ],
+      },
+      page: { size: 4, totalElements: 5, totalPages: 2, number: 0 },
+    };
+    mock.onGet('/pets').reply((config) =>
+      config.params.page === 0
+        ? [200, firstRowPage]
+        : [200, { _embedded: { pets: [pet('b1c2d3e4-0000-4000-8000-000000000002', 'Thor')] }, page: { size: 4, totalElements: 5, totalPages: 2, number: 1 } }]
+    );
+    renderList();
+
+    expect(await screen.findByText('Lupita')).toBeInTheDocument();
+    act(() => mockAllIsIntersecting(true));
+    expect(await screen.findByText('Thor')).toBeInTheDocument();
+
+    const photo = (name: string) => screen.getByRole('link', { name }).querySelector('img');
+    expect(window.innerWidth).toBe(1024);
+    expect(photo('Lupita')).not.toHaveAttribute('loading', 'lazy');
+    expect(photo('Nina')).not.toHaveAttribute('loading', 'lazy');
+    expect(photo('Bento')).toHaveAttribute('loading', 'lazy');
+    expect(photo('Thor')).toHaveAttribute('loading', 'lazy');
+  });
+
   it('shows the skeleton while the first page is paused offline', () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, networkMode: 'online' } },
