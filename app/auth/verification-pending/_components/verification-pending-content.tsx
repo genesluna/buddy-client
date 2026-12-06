@@ -64,7 +64,6 @@ export default function VerificationPendingContent() {
 
   return (
     <div className='flex w-full max-w-[467px] flex-col items-center text-center lg:items-start lg:text-left'>
-      <EnvelopeSimple size={64} className='mb-6 text-brand-600' weight='fill' />
       <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
         Confirme seu email
       </h1>
@@ -79,7 +78,7 @@ export default function VerificationPendingContent() {
       <form
         noValidate
         onSubmit={handleSubmit(handleResend)}
-        className='mt-8 flex w-full flex-col gap-4'
+        className='mt-8 flex w-full flex-col gap-8 [&>*:has([data-slot=field-error])]:-mb-4'
       >
         <Field className='w-full'>
           <InputGroup>
@@ -100,7 +99,7 @@ export default function VerificationPendingContent() {
         </Field>
 
         {apiError && (
-          <p className='text-center text-sm text-error' role='alert' aria-live='polite'>
+          <p className='text-center text-sm text-error lg:text-left' role='alert' aria-live='polite'>
             {apiError}
           </p>
         )}

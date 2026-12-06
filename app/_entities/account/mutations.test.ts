@@ -14,6 +14,8 @@ import {
   registerAccount,
   requestEmailVerification,
   confirmEmailVerification,
+  requestPasswordReset,
+  resetPassword,
 } from './mutations';
 
 describe('account mutations', () => {
@@ -114,6 +116,44 @@ describe('account mutations', () => {
     it('throws error on verification not found (404)', async () => {
       mockApi.onPost(endpoint).reply(404, { message: 'Verification not found' });
       await expectHttpError(confirmEmailVerification({ token: 'unknown-token' }), 404);
+    });
+  });
+
+  describe('requestPasswordReset', () => {
+    const endpoint = '/accounts/password/forgot';
+    const body = { email: 'test@test.com' };
+
+    it('posts the email to the forgot-password endpoint', async () => {
+      mockApi.onPost(endpoint).reply(202);
+
+      await requestPasswordReset(body);
+
+      expect(mockApi.history.post[0].url).toBe(endpoint);
+      expect(JSON.parse(mockApi.history.post[0].data)).toEqual(body);
+    });
+
+    it('throws error on rate limit (429)', async () => {
+      mockApi.onPost(endpoint).reply(429);
+      await expectHttpError(requestPasswordReset(body), 429);
+    });
+  });
+
+  describe('resetPassword', () => {
+    const endpoint = '/accounts/password/reset';
+    const body = { token: 'reset-token', newPassword: 'Abc1#x' };
+
+    it('posts the token and the new password to the reset endpoint', async () => {
+      mockApi.onPost(endpoint).reply(200);
+
+      await resetPassword(body);
+
+      expect(mockApi.history.post[0].url).toBe(endpoint);
+      expect(JSON.parse(mockApi.history.post[0].data)).toEqual(body);
+    });
+
+    it('throws error on invalid or expired token (404)', async () => {
+      mockApi.onPost(endpoint).reply(404);
+      await expectHttpError(resetPassword(body), 404);
     });
   });
 });

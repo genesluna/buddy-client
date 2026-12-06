@@ -7,13 +7,13 @@ Formulário da tela de login. Valida email e senha no cliente, envia pela mutati
 ## Interface
 
 - `LoginForm` (export default): formulário sem props, usado por `login/page.tsx`. `[login-form.tsx:LoginForm]`
-- `loginSchema` (não exportado): `email` válido e `password` com pelo menos 8 caracteres. `[login-form.tsx:loginSchema]`
+- `loginSchema` (não exportado): `email` válido e `password` de 6 a 16 caracteres, como o cadastro e o `AuthRequest` da API. `[login-form.tsx:loginSchema]`
 
 ## Invariantes
 
 - O botão "Entrar" só habilita com o formulário válido e sem envio em andamento (`disabled={!isValid || isPending}`). `[login-form.tsx:LoginForm]`
-- Durante o envio (`isPending`), os dois campos e os botões "Resetar a senha" e "Registrar novo abrigo" também ficam desabilitados. `[login-form.tsx:LoginForm]`
-- A validação roda em `onBlur`, com `criteriaMode: 'all'`. `[login-form.tsx:LoginForm]`
+- Durante o envio (`isPending`), os dois campos e os botões "Esqueci a senha" e "Registrar novo abrigo" também ficam desabilitados. `[login-form.tsx:LoginForm]`
+- A validação roda em `onBlur`, com `criteriaMode: 'all'`, só pelo Zod (o `form` tem `noValidate`). `[login-form.tsx:LoginForm]`
 - Erro da API por status: 401 vira "Email ou senha inválidos", 429 vira "Muitas tentativas. Aguarde antes de tentar novamente.", qualquer outro erro vira "Erro ao fazer login. Tente novamente.". `[login-form.tsx:LoginForm]`
 - Digitar em qualquer campo apaga a mensagem de erro da API. `[login-form.tsx:clearApiError]`
 
@@ -21,7 +21,7 @@ Formulário da tela de login. Valida email e senha no cliente, envia pela mutati
 
 - Envia as credenciais pela mutation de `useLogin`, que faz `POST /auth/login`. `[login-form.tsx:handleLogin]`
 - No sucesso, navega para `/` com `router.push`. `[login-form.tsx:LoginForm]`
-- "Resetar a senha" navega para `/auth/reset-password` e "Registrar novo abrigo" para `/auth/register`. A rota `/auth/reset-password` não existe em `app/` hoje. `[login-form.tsx:LoginForm]`
+- "Esqueci a senha" navega para `/auth/forgot-password` e "Registrar novo abrigo" para `/auth/register`. `[login-form.tsx:LoginForm]`
 
 ## Verificação
 

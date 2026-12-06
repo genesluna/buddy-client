@@ -228,7 +228,7 @@ export default function RegisterForm() {
       </div>
 
       {apiError && (
-        <p className='text-center text-sm text-error' role='alert' aria-live='polite'>
+        <p className='text-center text-sm text-error lg:text-left' role='alert' aria-live='polite'>
           {apiError}
         </p>
       )}

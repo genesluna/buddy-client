@@ -19,7 +19,7 @@ Os dois esqueletos de página do app. `VerticalLayout` serve às páginas com ca
 
 ## Efeitos colaterais
 
-- Nenhum direto. No `HorizontalLayout`, o `BackButton` chama `router.back()` no clique `[horizontal-layout.tsx:HorizontalLayout]`.
+- Nenhum direto. No `HorizontalLayout`, o `BackButton` chama `router.back()` no clique, ou vai para `/` numa aba sem página anterior `[horizontal-layout.tsx:HorizontalLayout]`.
 
 ## Verificação
 

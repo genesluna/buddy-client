@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { CheckCircle, XCircle, SignIn } from '@phosphor-icons/react';
+import { SignIn } from '@phosphor-icons/react';
 import { Button } from '@/app/_components/ui/button';
 import { useConfirmEmail } from '../_hooks/use-confirm-email';
 import { AxiosError } from 'axios';
@@ -87,7 +87,6 @@ export default function VerifyEmailContent() {
 
       {status === 'success' && (
         <>
-          <CheckCircle size={64} className='mb-6 text-success' weight='fill' />
           <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Email verificado!
           </h1>
@@ -108,7 +107,6 @@ export default function VerifyEmailContent() {
 
       {status === 'error' && (
         <>
-          <XCircle size={64} className='mb-6 text-error' weight='fill' />
           <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Erro na verificação
           </h1>
