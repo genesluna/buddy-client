@@ -112,7 +112,8 @@ app/
 │   ├── providers/
 │   │   └── react-query-provider.tsx  # TanStack Query setup
 │   ├── error-reporting.ts  # Error reporting utility
-│   └── utils.ts       # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(), buildSearchParamsPath(), pickPetFilters()
+│   ├── image-hosts.json  # Photo hosts, read by next.config.mjs (remotePatterns) and isValidImageUrl()
+│   └── utils.ts       # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(), buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 ├── _types/           # Shared TypeScript types
 ├── _assets/          # Static assets (images, SVGs)
 │

@@ -101,8 +101,9 @@ app/
 │   ├── providers/
 │   │   └── react-query-provider.tsx
 │   ├── error-reporting.ts
+│   ├── image-hosts.json        # Hosts das fotos: lidos pelo next.config.mjs e pela isValidImageUrl()
 │   └── utils.ts                # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(),
-│                               # buildSearchParamsPath(), pickPetFilters()
+│                               # buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 │
 ├── _types/           # Tipos TypeScript compartilhados
 ├── _assets/          # Assets estáticos (imagens, SVGs)
@@ -424,11 +425,15 @@ export const filterOptions = [
 
 ```typescript
 // app/pet/_components/pet-list-card.tsx
+'use client';
+
 import { CalendarBlank, MapPin } from '@phosphor-icons/react/dist/ssr';
-import { birthDateToHumanReadableAge } from '@/app/_lib/utils';
+import { birthDateToHumanReadableAge, isValidImageUrl } from '@/app/_lib/utils';
+import noImg from '@/app/_assets/noimg.webp';
 import { Pet } from '@/app/_entities/pet/model';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useCallback, useState } from 'react';
 
 interface PetCardProps {
   pet: Pet;
@@ -436,6 +441,13 @@ interface PetCardProps {
 }
 
 export default function PetListCard({ pet, priority = false }: PetCardProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const handleError = useCallback(() => setFailedSrc(pet.avatar), [pet.avatar]);
+  const src =
+    isValidImageUrl(pet.avatar) && pet.avatar !== failedSrc
+      ? pet.avatar
+      : noImg;
+
   return (
     <Link
       href={`pet/details?id=${pet.id}#`}
@@ -444,12 +456,14 @@ export default function PetListCard({ pet, priority = false }: PetCardProps) {
     >
       <div className='relative h-[200px] w-full'>
         <Image
-          src={pet.avatar}
-          alt='pet photo'
+          src={src}
+          unoptimized={src === noImg}
+          alt={`Foto de ${pet.name}`}
           sizes='(max-width: 768px) 90vw, (max-width: 1280px) 40vw, (max-width: 1536px) 26vw, 18vw'
           fill
           className='rounded-2xl object-cover grayscale-0 transition duration-700 ease-in-out hover:grayscale'
           priority={priority}
+          onError={handleError}
         />
       </div>
 
@@ -661,13 +675,13 @@ export interface Pet {
   weight: number;
   description: string;
   location: string;
-  avatar: string;
+  avatar: string | null;
   images: PetImage[];
   shelterResponseCompact: Shelter;
 }
 
 export interface PetImage {
-  imageUrl: string;
+  imageUrl: string | null;
 }
 
 export interface PetPage {

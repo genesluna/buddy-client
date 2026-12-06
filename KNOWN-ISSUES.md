@@ -72,9 +72,8 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - Depois que a próxima página falha, uma recarga em segundo plano (ao voltar para a aba) limpa o estado de erro da próxima página no TanStack Query, mesmo quando a recarga também falha. O botão "Tentar novamente" some, e o sentinela, ainda na tela, pede a página que falhou mais uma vez sem clique. Se ela falhar de novo, o aviso e o botão voltam. Achado do Codex no PR 4 [pets-list.tsx:PetsList].
 - O aviso de falha da próxima página (`<p role='status'>`) entra na tela já com o texto. A maioria dos leitores de tela só anuncia mudanças numa região `role='status'` que já existia, então quem usa leitor de tela pode não ouvir que a lista parou. O botão "Tentar novamente" continua acessível pelo teclado [pets-list.tsx:PetsList].
 - A pré-carga das fotos (`priority` nos cards com índice menor que `pageLimit / 2`) usa o `pageLimit` lido uma vez ao montar. Se a janela muda de largura depois, a pré-carga continua a da largura antiga: ao ampliar de 1024 para 1440 px, a terceira foto da primeira linha fica `lazy`; ao reduzir, ela fica com `priority` na segunda linha. Achado do Codex no PR 4c [pets-list.tsx:PetsList].
-- `Pet.avatar` é tipado como `string`, mas a API aceita pet sem foto (`PetRequest.avatar` sem `@NotBlank`). Um pet sem foto põe `Image is missing required "src"` no console, no card e na galeria do detalhe. Hoje os 24 pets da API têm foto. Achado do `/code-review high` no PR 4c; a imagem padrão é do PR 5 [pet-list-card.tsx:PetListCard] [../details/_components/pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - O link do card é relativo (`pet/details?id=<id>#`, sem `/` no início). Ele só resolve para `/pet/details` porque o card é renderizado na home [pet-list-card.tsx:PetListCard].
-- O `alt` da foto do card é o texto em inglês `'pet photo'`, numa interface em português [pet-list-card.tsx:PetListCard].
+- Uma foto do card que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet. Na foto padrão, o `alt` continua "Foto de <nome>". Achados do `/code-review high` no PR 5 [pet-list-card.tsx:PetListCard].
 - A idade vem de `birthDateToHumanReadableAge`, que mostra "0 ano de idade" para pets com menos de um ano: não conta meses, e o plural só vale para `age > 1` [app/_lib/utils.ts:birthDateToHumanReadableAge].
 
 ## `app/pet/_config`
@@ -94,9 +93,13 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 ## `app/pet/details/_components`
 
 - A mensagem de erro do detalhe ("Algo não saiu como esperado.") entra no lugar do skeleton sem `role='alert'` nem `role='status'`, então quem usa leitor de tela não ouve que a página falhou. A lista da home tem o mesmo bloco. Achado do `/code-review high` no PR 4c [pet-details.tsx:PetDetails] [../../_components/pets-list.tsx:PetsList].
+- O `alt` da foto do abrigo é o texto em inglês `'shelter avatar'`, numa interface em português [pet-details-shelter-card.tsx:PetDetailsShelterCard].
+- Os nomes das miniaturas da galeria seguem a posição (avatar é a 1, fotos de 2 a 4), não só as que têm foto. Um pet sem avatar e com duas fotos tem "Mostrar foto 2" e "Mostrar foto 3", sem "foto 1". Hoje todos os pets da API têm avatar. Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
+- Se a miniatura com o foco do teclado não carrega, ela deixa de ser botão e o foco cai para o `body`. Só acontece com quem navega pelo teclado e chega à miniatura antes de a foto falhar. Achado do Codex no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
+- Se o `avatar` e uma foto têm a mesma URL, as duas miniaturas aparecem como escolhidas (`aria-pressed` compara a URL, não a posição). Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
+- Uma foto que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet: a falha é guardada pela URL, e a nova busca traz a mesma URL. Vale para o card do abrigo e a galeria. Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery] [pet-details-shelter-card.tsx:PetDetailsShelterCard].
+- Na foto padrão, a foto grande continua com o `alt` "Foto de <nome>", e o leitor de tela anuncia uma foto que não existe [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - O link "Página do abrigo" aponta para `#` [pet-details-shelter-card.tsx:PetDetailsShelterCard].
-- `pet-details-image-gallery.tsx` usa `useState` sem `'use client'`. Só funciona porque é importado por `PetDetails`, que é client component [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
-- As miniaturas são `<Image>` com `onClick`, sem papel de botão, `tabIndex` nem tratamento de teclado. A troca de imagem só funciona com mouse ou toque [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - A idade vem de `birthDateToHumanReadableAge`, que mostra "0 ano de idade" para pets com menos de um ano [pet-details-card.tsx:PetDetailsCard].
 
 ## `public/scripts`
