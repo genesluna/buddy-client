@@ -23,6 +23,6 @@ Feature de pets. Agrupa as rotas `/pet/details` e `/pet/adoption`, o filtro e a 
 
 ## Verificação
 
-Testes em `error.test.tsx`, `_components/pet-list-filter.test.tsx`, `_components/pets-list.test.tsx`, `details/page.test.tsx` e `details/_components/pet-details.test.tsx`.
+Testes em `error.test.tsx`, `_components/pet-list-filter.test.tsx`, `_components/pets-list.test.tsx`, `_components/pet-list-card.test.tsx`, `details/page.test.tsx`, `details/_components/pet-details.test.tsx`, `details/_components/pet-details-image-gallery.test.tsx`, `details/_components/pet-details-shelter-card.test.tsx` e `adoption/page.test.tsx`.
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet`

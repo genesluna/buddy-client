@@ -2,7 +2,7 @@ export const filterOptions = [
   {
     label: 'Espécie',
     name: 'species',
-    options: ['Cão', 'Gato', 'Réptil', 'Peixe'],
+    options: ['Cão', 'Gato', 'Pássaro', 'Réptil', 'Peixe'],
   },
   {
     label: 'Sexo',

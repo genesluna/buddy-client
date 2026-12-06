@@ -7,7 +7,7 @@ Rota `/auth/verification-pending`. É para onde o cadastro leva, com `?email=` n
 ## Interface
 
 - `VerificationPendingPage` (export default): página do App Router que envolve `VerificationPendingContent` em `Suspense` dentro do `HorizontalLayout`. `[page.tsx:VerificationPendingPage]`
-- `LoadingFallback` (não exportado): fallback do `Suspense` com o título "Verifique seu email" e "Carregando...". `[page.tsx:LoadingFallback]`
+- `LoadingFallback` (não exportado): fallback do `Suspense` com o título "Confirme seu email" e "Carregando...". `[page.tsx:LoadingFallback]`
 - `_components`: [README](./_components/README.md). Tela de verificação pendente com o formulário de reenvio.
 - `_config`: [README](./_config/README.md). Schema Zod `resendSchema` e o tipo `ResendFormData`.
 - `_hooks`: [README](./_hooks/README.md). Mutation `useResendVerification` sobre `POST /accounts/verifications/request`.

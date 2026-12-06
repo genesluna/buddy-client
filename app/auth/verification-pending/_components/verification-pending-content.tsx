@@ -63,18 +63,17 @@ export default function VerificationPendingContent() {
   }
 
   return (
-    <div className='flex w-full max-w-[467px] flex-col items-center text-center'>
+    <div className='flex w-full max-w-[467px] flex-col items-center text-center lg:items-start lg:text-left'>
       <EnvelopeSimple size={64} className='mb-6 text-brand-600' weight='fill' />
       <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
-        Verifique seu email
+        Confirme seu email
       </h1>
       <p className='mt-2 text-content-300'>
-        Enviamos um link de verificação para o seu email. Clique no link para
-        ativar sua conta.
+        Enviamos um link para o seu email. Abra o link para ativar a sua conta.
       </p>
       <p className='mt-4 text-sm text-content-200'>
-        Não recebeu o email? Verifique sua caixa de spam ou solicite um novo
-        link abaixo.
+        Não chegou? Olhe a caixa de spam. Se não estiver lá, digite seu email
+        abaixo e enviamos um novo link.
       </p>
 
       <form
@@ -108,25 +107,24 @@ export default function VerificationPendingContent() {
 
         <Button
           type='submit'
-          aria-label='Reenviar email de verificação'
-          className='w-full lg:w-72 lg:self-center'
+          aria-label='Enviar novo link'
+          className='w-full lg:w-72'
           isLoading={isPending}
           disabled={!isValid || isPending}
         >
           <PaperPlaneTilt size={28} />
-          Reenviar email
+          Enviar novo link
         </Button>
       </form>
 
       <Button
         type='button'
-        aria-label='Ir para login'
         className='mt-4 w-full lg:w-72'
         onClick={() => router.push('/auth/login')}
         variant='outline'
       >
         <SignIn size={28} />
-        Ir para login
+        Ir para o login
       </Button>
     </div>
   );

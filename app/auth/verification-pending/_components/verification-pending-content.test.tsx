@@ -46,15 +46,22 @@ describe('VerificationPendingContent', () => {
   it('renders the verification pending message', () => {
     render(<VerificationPendingContent />, { wrapper: createWrapper() });
 
-    expect(screen.getByText('Verifique seu email')).toBeInTheDocument();
-    expect(screen.getByText(/Enviamos um link de verificação/)).toBeInTheDocument();
+    expect(screen.getByText('Confirme seu email')).toBeInTheDocument();
+    expect(
+      screen.getByText('Enviamos um link para o seu email. Abra o link para ativar a sua conta.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Não chegou? Olhe a caixa de spam. Se não estiver lá, digite seu email abaixo e enviamos um novo link.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('renders email input and resend button', () => {
     render(<VerificationPendingContent />, { wrapper: createWrapper() });
 
     expect(screen.getByPlaceholderText('Seu email')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reenviar email de verificação' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar novo link' })).toBeInTheDocument();
   });
 
   it('pre-fills email from query parameter', async () => {
@@ -91,7 +98,7 @@ describe('VerificationPendingContent', () => {
     await user.type(emailInput, 'test@test.com');
     await user.tab();
 
-    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+    const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
     await user.click(submitButton);
 
     await waitFor(() => {
@@ -113,7 +120,7 @@ describe('VerificationPendingContent', () => {
     await user.type(emailInput, 'test@test.com');
     await user.tab();
 
-    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+    const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
     await user.click(submitButton);
 
     await waitFor(() => {
@@ -138,7 +145,7 @@ describe('VerificationPendingContent', () => {
 
     await user.type(screen.getByPlaceholderText('Seu email'), 'test@test.com');
     await user.tab();
-    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+    const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
 
     await user.click(submitButton);
     expect(await screen.findByText(/Email não encontrado/)).toBeInTheDocument();
@@ -164,7 +171,7 @@ describe('VerificationPendingContent', () => {
     await user.type(emailInput, 'notfound@test.com');
     await user.tab();
 
-    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+    const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
     await user.click(submitButton);
 
     await waitFor(() => {
@@ -185,7 +192,7 @@ describe('VerificationPendingContent', () => {
     await user.type(emailInput, 'test@test.com');
     await user.tab();
 
-    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+    const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
     await user.click(submitButton);
 
     await waitFor(() => {
@@ -193,11 +200,11 @@ describe('VerificationPendingContent', () => {
     });
   });
 
-  it('navigates to login when clicking "Ir para login"', async () => {
+  it('navigates to login when clicking "Ir para o login"', async () => {
     const user = userEvent.setup();
     render(<VerificationPendingContent />, { wrapper: createWrapper() });
 
-    const loginButton = screen.getByRole('button', { name: 'Ir para login' });
+    const loginButton = screen.getByRole('button', { name: 'Ir para o login' });
     await user.click(loginButton);
 
     expect(mockPush).toHaveBeenCalledWith('/auth/login');
@@ -220,7 +227,7 @@ describe('VerificationPendingContent', () => {
     await user.type(emailInput, 'test@test.com');
     await user.tab();
 
-    const submitButton = screen.getByRole('button', { name: 'Reenviar email de verificação' });
+    const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
     await user.click(submitButton);
 
     await waitFor(() => {

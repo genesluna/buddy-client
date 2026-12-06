@@ -6,7 +6,7 @@ Tipos do pet, as opções do TanStack Query para ler a lista e o detalhe na API 
 
 ## Interface
 
-- `Pet`: `id`, `name`, `birthDate`, `specie`, `gender`, `weight`, `description`, `location`, `avatar` (`string | null`), `images` e `shelterResponseCompact` (um `Shelter`). A API aceita pet sem foto. [model.ts:Pet]
+- `Pet`: `id`, `name`, `birthDate` (`string | null`: o banco aceita pet sem data), `specie`, `gender`, `weight`, `description`, `location`, `avatar` (`string | null`), `images` e `shelterResponseCompact` (um `Shelter`). A API aceita pet sem foto. [model.ts:Pet]
 - `PetImage` (`imageUrl: string | null`), `PetPage`, `PetInfiniteResponse` (`data`, `currentPage`, `nextPage`). [model.ts:PetImage] [model.ts:PetInfiniteResponse]
 - `petQueries.list(filters: SearchParams, pageLimit: number)`: `infiniteQueryOptions` de `GET /pets` com os filtros, `page`, `size: pageLimit` e `sort: 'createDate,asc'` em `params`. Cada página vira um `PetInfiniteResponse`. [queries.ts:petQueries]
 - `petQueries.detail(id: string)`: `queryOptions` de `GET /pets?id={id}`. Devolve `Pet`, ou `null` quando a API não manda `_embedded` (nenhum pet com esse id). [queries.ts:petQueries]

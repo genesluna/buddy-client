@@ -19,7 +19,7 @@ Nenhum.
 
 ## Verificação
 
-Teste em `page-footer.test.tsx` (o logo carrega sem pré-carga, com `loading="lazy"`).
+Teste em `page-footer.test.tsx` (o logo carrega sem pré-carga, com `loading="lazy"`, e o ano atual no aviso de direitos).
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_widgets/page-footer`
 - Rodar: `pnpm lint`

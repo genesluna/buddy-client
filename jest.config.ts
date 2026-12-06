@@ -16,6 +16,7 @@ const config: Config = {
   moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths),
   modulePaths: ['<rootDir>'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  globalSetup: '<rootDir>/jest.global-setup.ts',
   // Coverage configuration
   collectCoverageFrom: [
     'app/**/*.{ts,tsx}',

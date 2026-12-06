@@ -37,6 +37,17 @@ describe('PetListFilter', () => {
     }
   });
 
+  it('offers every species the API accepts', async () => {
+    const user = userEvent.setup();
+    render(<PetListFilter searchParams={{}} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Espécie' }));
+
+    for (const species of ['Cão', 'Gato', 'Pássaro', 'Réptil', 'Peixe']) {
+      expect(await screen.findByRole('option', { name: species })).toBeInTheDocument();
+    }
+  });
+
   it('pushes the chosen filters to the URL', async () => {
     const user = userEvent.setup();
     render(<PetListFilter searchParams={{}} />);

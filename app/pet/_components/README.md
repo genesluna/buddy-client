@@ -8,7 +8,7 @@ Filtro e lista infinita de pets. Não são usados dentro de `app/pet`: a home (`
 
 - `PetListFilter` (export nomeado, client component), props `{ searchParams: SearchParams }`: formulário com os quatro selects de `filterOptions` e o botão "Pesquisar"; no mobile, abre e fecha por um botão que mostra "Filtros" sem filtro ativo e "Filtros (n)" quando `activeCount > 0`. `activeCount` conta os filtros da URL, não as edições ainda não enviadas [pet-list-filter.tsx:PetListFilter].
 - `PetsList` (default, client component), props `{ searchParams: SearchParams }`: lista paginada com scroll infinito, skeleton, estado vazio e estado de erro [pets-list.tsx:PetsList].
-- `PetListCard` (default, client component), props `{ pet: Pet; priority?: boolean }`: card com foto (`alt` "Foto de <nome>"), nome, idade e local, que leva aos detalhes. `priority` (padrão `false`) pré-carrega a foto [pet-list-card.tsx:PetListCard].
+- `PetListCard` (default, client component), props `{ pet: Pet; priority?: boolean }`: card com foto (`alt` "Foto de <nome>"), nome, idade e local, que leva aos detalhes (`/pet/details?id=<id>#`, com `aria-label` igual ao nome do pet). `priority` (padrão `false`) pré-carrega a foto [pet-list-card.tsx:PetListCard].
 - `PetListSkeleton` (default), props `{ numberOfItems: number }`: grade de `PetCardSkeleton` [pet-list-skeleton.tsx:PetListSkeleton].
 - `PetCardSkeleton` (default) [pet-list-card-skeleton.tsx:PetCardSkeleton].
 
@@ -33,6 +33,6 @@ Filtro e lista infinita de pets. Não são usados dentro de `app/pet`: a home (`
 
 ## Verificação
 
-Testes em `pet-list-filter.test.tsx`, `pets-list.test.tsx` (carregamento, erros da lista, retomada e pré-carga só da primeira linha) e `pet-list-card.test.tsx` (foto padrão). Os skeletons não têm teste.
+Testes em `pet-list-filter.test.tsx`, `pets-list.test.tsx` (carregamento, erros da lista, retomada e pré-carga só da primeira linha) e `pet-list-card.test.tsx` (foto padrão, `alt` e link). Os skeletons não têm teste.
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet/_components`

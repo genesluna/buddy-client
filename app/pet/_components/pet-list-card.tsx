@@ -23,7 +23,7 @@ export default function PetListCard({ pet, priority = false }: PetCardProps) {
 
   return (
     <Link
-      href={`pet/details?id=${pet.id}#`}
+      href={`/pet/details?id=${pet.id}#`}
       aria-label={pet.name}
       className='h-[310px] w-auto rounded-3xl bg-white p-3 transition duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl'
     >

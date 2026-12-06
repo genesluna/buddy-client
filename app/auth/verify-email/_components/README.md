@@ -14,8 +14,8 @@ Conteúdo da tela de confirmação de email. Lê o token da URL, confirma na API
 - O token vem do parâmetro `token` da URL. Sem token, a tela mostra "Token de verificação não encontrado." e não chama a API. `[verify-email-content.tsx:VerifyEmailContent]`
 - Token fora do formato mostra "Formato de token inválido." e não chama a API. `[verify-email-content.tsx:isValidTokenFormat]`
 - A confirmação roda no máximo uma vez por montagem: `hasAttemptedRef` vira `true` antes do `confirmEmail`, e o efeito sai cedo se já tentou. `[verify-email-content.tsx:VerifyEmailContent]`
-- O estado é um de `'loading' | 'success' | 'error'` e começa em `'loading'`. `[verify-email-content.tsx:VerificationStatus]`
-- Qualquer erro da API fora de 400 e 404 vira "Erro ao verificar email. Tente novamente.". `[verify-email-content.tsx:VerifyEmailContent]`
+- O estado é um de `'loading' | 'success' | 'error'` e começa em `'loading'`. Títulos: "Verificando seu email..." (com um `role='status'`), "Email verificado!" e "Erro na verificação" (com a mensagem embaixo). `[verify-email-content.tsx:VerificationStatus]`
+- Erro da API: 400 vira "Token inválido ou expirado.", 404 vira "Verificação não encontrada.", qualquer outro vira "Erro ao verificar email. Tente novamente.". `[verify-email-content.tsx:VerifyEmailContent]`
 - Usa `useSearchParams`, então precisa ficar dentro de um `Suspense` (a página faz isso). `[verify-email-content.tsx:VerifyEmailContent]`
 
 ## Efeitos colaterais

@@ -48,8 +48,12 @@ export default function HamburgerNav({
       </button>
 
       {isOpen && (
-        <div className='absolute right-0 top-0 z-20 flex w-screen flex-col justify-end space-y-3 rounded-2xl bg-brand-600 pb-10 text-white shadow-lg duration-150 lg:hidden'>
-          <button onClick={handleClick} className='relative ml-auto px-10 py-8'>
+        <div className='absolute inset-x-0 top-0 z-20 flex flex-col justify-end space-y-3 rounded-2xl bg-brand-600 pb-10 text-white shadow-lg duration-150 lg:hidden'>
+          <button
+            onClick={handleClick}
+            aria-label='Fechar menu'
+            className='relative ml-auto px-10 py-8'
+          >
             <svg
               className='block h-8 w-8'
               xmlns='http://www.w3.org/2000/svg'
@@ -67,22 +71,24 @@ export default function HamburgerNav({
             </svg>
           </button>
 
-          {menuLinks.map(({ name, href }) => (
-            <li
-              key={name}
-              className='flex w-full justify-center py-4 capitalize hover:bg-brand-400'
-            >
-              <Link
-                href={href}
-                aria-label={`Menu item ${name}`}
-                className={cn({
-                  'border-b-2 border-solid border-white': pathname === href,
-                })}
+          <ul className='space-y-3'>
+            {menuLinks.map(({ name, href }) => (
+              <li
+                key={name}
+                className='flex w-full justify-center py-4 capitalize hover:bg-brand-400'
               >
-                {name}
-              </Link>
-            </li>
-          ))}
+                <Link
+                  href={href}
+                  onClick={() => setIsOpen(false)}
+                  className={cn({
+                    'border-b-2 border-solid border-white': pathname === href,
+                  })}
+                >
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

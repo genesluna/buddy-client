@@ -3,7 +3,7 @@ import { Shelter } from '../shelter/model';
 export interface Pet {
   id: string;
   name: string;
-  birthDate: string;
+  birthDate: string | null;
   specie: string;
   gender: string;
   weight: number;
