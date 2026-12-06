@@ -1,9 +1,22 @@
 import { SearchParams } from '@/app/_types/props';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import imageHosts from './image-hosts.json';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+// The next/image loader also calls encodeURIComponent, which throws on a lone surrogate that new URL accepts.
+export function isValidImageUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  try {
+    encodeURIComponent(url);
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && imageHosts.includes(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function calculateAgeFromBirthDate(birthDate: string): number {

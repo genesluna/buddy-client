@@ -140,7 +140,7 @@ Cada pasta com código tem um `README.md` com o que ela oferece (interface), o q
 - Rede: a API do Buddy, pelo proxy `/backend` (ver `app/_lib/api` e `app/_entities`).
 - Em produção, toda página carrega o rastreador `public/scripts/tracker-collector.js`, que manda dados da visita para `ipinfo.io`, `ipwho.is` e `tracker.propresto.app` (detalhes em [public/scripts/README.md](./public/scripts/README.md)).
 - A Vercel Speed Insights manda métricas de desempenho em produção.
-- O `next.config.mjs` libera o `next/image` para imagens de `res.cloudinary.com`, e as fotos dos pets usam `next/image`. Assim, o otimizador de imagens do servidor Next busca essas fotos no Cloudinary.
+- O `next.config.mjs` libera o `next/image` para os hosts de `app/_lib/image-hosts.json` (hoje só `res.cloudinary.com`, uma configuração de desenvolvimento), e as fotos dos pets e do abrigo usam `next/image`. Assim, o otimizador de imagens do servidor Next busca essas fotos nesses hosts. A foto padrão (`noimg.webp`) não passa pelo otimizador. Para trocar o lugar das fotos, mude só esse arquivo, seguindo as regras de [app/_lib/README.md](./app/_lib/README.md): o `next.config.mjs` e a `isValidImageUrl` leem a mesma lista.
 
 ### Como conferir
 
