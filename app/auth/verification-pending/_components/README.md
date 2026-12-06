@@ -12,9 +12,9 @@ Conteúdo da tela "Confirme seu email". Explica que o link foi enviado e oferece
 
 - O campo de email começa com o parâmetro `email` da URL, ou vazio se ele não vier. `[verification-pending-content.tsx:VerificationPendingContent]`
 - Usa `useSearchParams`, então precisa ficar dentro de um `Suspense` (a página faz isso). `[verification-pending-content.tsx:VerificationPendingContent]`
-- O botão "Enviar novo link" só habilita com o formulário válido e sem envio em andamento. A validação roda em `onBlur`, só pelo Zod (o `form` tem `noValidate`). Durante o envio, o campo fica desligado. A mensagem de erro da API só some no próximo envio. `[verification-pending-content.tsx:VerificationPendingContent]`
+- O botão "Enviar novo link" só habilita com o formulário válido e sem envio em andamento. A validação roda em `onBlur`, só pelo Zod (o `form` tem `noValidate`). Durante o envio, o campo fica desligado. Digitar no campo apaga a mensagem de erro da API, e um novo envio também. `[verification-pending-content.tsx:VerificationPendingContent]`
 - A mensagem de sucesso não diz se o email tem cadastro ("Se este email tiver cadastro, enviamos um novo link de verificação."). `[verification-pending-content.tsx:VerificationPendingContent]`
-- Erro da API por status: 404 vira "Email não encontrado. Verifique se digitou corretamente.", 429 vira "Muitas tentativas. Aguarde antes de tentar novamente.", qualquer outro erro vira "Erro ao reenviar email. Tente novamente.". `[verification-pending-content.tsx:VerificationPendingContent]`
+- Erro da API por status: 429 vira "Muitas tentativas. Aguarde antes de tentar novamente.", qualquer outro erro vira "Erro ao reenviar email. Tente novamente.". `[verification-pending-content.tsx:VerificationPendingContent]`
 - O toast de sucesso usa o id fixo `resend-verification`, então cliques repetidos trocam o mesmo toast em vez de empilhar. `[verification-pending-content.tsx:VerificationPendingContent]`
 
 ## Efeitos colaterais

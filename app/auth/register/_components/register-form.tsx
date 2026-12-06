@@ -26,6 +26,15 @@ import {
   RegisterFormData,
 } from '../_config/register-schema';
 import Link from 'next/link';
+import TermsDialog from './terms-dialog';
+
+function isEmailError(data: unknown): boolean {
+  const errors = (data as { errors?: unknown } | undefined)?.errors;
+  return (
+    Array.isArray(errors) &&
+    errors.some((item) => (item as { field?: unknown } | null)?.field === 'email')
+  );
+}
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -38,8 +47,8 @@ export default function RegisterForm() {
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
-        if (error.response?.status === 409) {
-          setApiError('Este email já está cadastrado');
+        if (error.response?.status === 400 && isEmailError(error.response.data)) {
+          setApiError('Email já em uso.');
         } else if (error.response?.status === 400) {
           setApiError('Dados inválidos. Verifique os campos.');
         } else if (error.response?.status === 429) {
@@ -197,21 +206,22 @@ export default function RegisterForm() {
                 ref={field.ref}
                 disabled={isPending}
                 aria-invalid={!!errors.termsOfUserConsent}
+                aria-labelledby='terms-text'
                 className='mt-0.5'
               />
             )}
           />
-          <label htmlFor='terms' className='cursor-pointer text-sm text-content-300'>
-            Li e aceito os{' '}
-            <Link
-              href='/terms-of-service'
-              className='text-brand-600 underline hover:text-brand-400'
-              target='_blank'
-              rel='noopener noreferrer'
-              prefetch={false}
-            >
-              Termos de Uso
-            </Link>{' '}
+          <p
+            id='terms-text'
+            className='text-sm text-content-300'
+            // Keeps the focus on the checkbox: its blur would show the terms error, the
+            // centered form would move up and the click would land outside the text.
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <label htmlFor='terms' className='cursor-pointer'>
+              Li e aceito os
+            </label>{' '}
+            <TermsDialog />{' '}
             e a{' '}
             <Link
               href='/privacy-policy'
@@ -222,7 +232,7 @@ export default function RegisterForm() {
             >
               Política de Privacidade
             </Link>
-          </label>
+          </p>
         </div>
         <FieldError className='ms-7'>{errors.termsOfUserConsent?.message}</FieldError>
       </div>

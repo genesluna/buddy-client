@@ -4,12 +4,12 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 - Antes de mexer numa pasta, leia a seção dela.
 - Corrigiu um item? Apague a linha no mesmo PR.
-- Achou um problema novo (por exemplo, pelo `/egm:egm-drift-report`)? Inclua na seção da pasta, com o arquivo e o símbolo de origem.
+- Achou um problema novo? Inclua na seção da pasta, com o arquivo e o símbolo de origem.
 - Falha de segurança não entra aqui: o repositório é público. Use um aviso privado de segurança do GitHub.
 
 ## `app/_components/ui`
 
-- Na lista do `Select`, com o mouse parado numa opção e as setas do teclado levando o destaque para outra, as duas ficam azuis: o `hover:` segue o mouse e o `data-highlighted:` segue o teclado `[select.tsx:SelectItem]`. Achado do `/code-review high` no PR 6.
+- Na lista do `Select`, com o mouse parado numa opção e as setas do teclado levando o destaque para outra, as duas ficam azuis: o `hover:` segue o mouse e o `data-highlighted:` segue o teclado `[select.tsx:SelectItem]`.
 
 ## `app/_entities/auth`
 
@@ -32,37 +32,31 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/_widgets/page-header`
 
-- O menu do `HamburgerNav` não fecha com a tecla Esc nem com um toque fora dele: só pelo botão de fechar e pelos links `[hamburger-nav.tsx:HamburgerNav]`. Achado do `/code-review high` no PR 6.
+- O menu do `HamburgerNav` não fecha com a tecla Esc nem com um toque fora dele: só pelo botão de fechar e pelos links `[hamburger-nav.tsx:HamburgerNav]`.
 - Só no `next dev`, e ao acaso: o console avisa `logo_round.svg was preloaded using link preload but not used within a few seconds`. Visto 3 vezes em cerca de 100 visitas (login em 375 e 1024 px, about em 375 px), sem um passo que o repita. Nunca apareceu no build de produção (3 varreduras, todas as telas, 4 larguras). O logo com `priority` está aqui e no `HorizontalLayout` `[page-header.tsx:PageHeader]` `[../layouts/horizontal-layout.tsx:HorizontalLayout]`. Achado na varredura final do PR 4c.
 
 ## `app/auth/register/_config`
 
-- `formatPhoneNumber` tira o código do país só quando o valor chega de uma vez começando com `+55` (colar ou preenchimento automático). Um `+` digitado à mão some na hora, então quem digita `+5581912345678` tecla por tecla fica com `(55) 81912-3456`, que o schema aceita. Achado do `/code-review high` no PR 6 [register-schema.ts:formatPhoneNumber].
-- Colar um telefone com ramal (`+55 (11) 3234-5678 ramal 123`) junta o ramal aos dígitos e corta em 11: o campo mostra outro número válido (`(11) 32345-6781`) e o schema aceita. Um número com 13 dígitos colado sem o `+` (`5581912345678`) tem o mesmo efeito: vira `(55) 81912-3456`. Achados do Codex e do `/code-review high` no PR 6 [register-schema.ts:formatPhoneNumber].
+- `formatPhoneNumber` tira o código do país só quando o valor chega de uma vez começando com `+55` (colar ou preenchimento automático). Um `+` digitado à mão some na hora, então quem digita `+5581912345678` tecla por tecla fica com `(55) 81912-3456`, que o schema aceita. [register-schema.ts:formatPhoneNumber].
+- Colar um telefone com ramal (`+55 (11) 3234-5678 ramal 123`) junta o ramal aos dígitos e corta em 11: o campo mostra outro número válido (`(11) 32345-6781`) e o schema aceita. Um número com 13 dígitos colado sem o `+` (`5581912345678`) tem o mesmo efeito: vira `(55) 81912-3456`. [register-schema.ts:formatPhoneNumber].
 
 ## `app/auth/register/_components`
 
-- A tela espera 409 para email já cadastrado, mas a API responde 400 (`EmailAlreadyRegisteredException` usa `HttpStatus.BAD_REQUEST`). Então um email repetido mostra "Dados inválidos. Verifique os campos.", e o ramo do 409 ("Este email já está cadastrado") nunca dispara com a API atual. A correção pode ser dos dois lados: a API passa a responder 409, ou a tela deixa de depender dele. `[register-form.tsx:RegisterForm]`
+- "Email já em uso." também aparece para um email que a API recusa por estar mal formado, e não só para um email que já tem conta. A API responde 400 com `field: "email"` nos dois casos (`@Email` em `AccountRequest` e `EmailAlreadyRegisteredException`), e o Zod da tela aceita emails que o `@Email` recusa (por exemplo, com mais de 64 caracteres antes do `@`). `[register-form.tsx:isEmailError]`
 
 ## `app/auth/forgot-password/_components`
 
-- Um email que o Zod aceita, mas que passa dos limites do `@Email` do back-end (parte antes do `@` com mais de 64 caracteres, ou um pedaço do domínio com mais de 63), recebe `400` e cai em "Não foi possível enviar o link. Tente novamente.", que nunca vai dar certo. Achado do `/code-review high` no PR 7. `[forgot-password-content.tsx:ForgotPasswordContent]`
+- Um email que o Zod aceita, mas que passa dos limites do `@Email` do back-end (parte antes do `@` com mais de 64 caracteres, ou um pedaço do domínio com mais de 63), recebe `400` e cai em "Não foi possível enviar o link. Tente novamente.", que nunca vai dar certo. `[forgot-password-content.tsx:ForgotPasswordContent]`
 
 ## `app/auth/reset-password/_components`
 
-- Quando a resposta não chega (tempo esgotado de 30 s no `axios`, queda da conexão ou erro do proxy), a tela mostra "Não foi possível salvar a nova senha. Tente novamente.", mas a API pode ter gravado a senha e gastado o token. Se a pessoa tentar de novo, recebe "Este link venceu ou já foi usado." sem saber que a senha nova já vale. Achado do `/code-review high` no PR 7. `[reset-password-content.tsx:toApiError]`
-- O `onSuccess` e o `onError` ficam nas opções do `useMutation`, então rodam mesmo depois que a tela sai. Se a pessoa toca na seta ou no logo enquanto o envio não volta, o toast "Senha alterada" aparece e o `router.replace('/auth/login')` tira a pessoa da página nova. Sem internet, o envio fica parado na fila (`networkMode` padrão `online`) e segue se a conexão voltar em até 5 minutos (`gcTime`), com o mesmo efeito. Achado do Codex e do `/code-review high` no PR 7. `[../_hooks/use-reset-password.ts:useResetPassword]`
-
-## `app/auth/verification-pending/_components`
-
-- Um 404 da API mostra "Email não encontrado. Verifique se digitou corretamente.", o que desfaz a mensagem de sucesso que não revela se o email tem cadastro. Com a API atual esse ramo nunca dispara: `requestEmail` engole o `NotFoundException` e o endpoint sempre responde 202. `[verification-pending-content.tsx:VerificationPendingContent]`
-- Digitar no campo não apaga a mensagem de erro da API, ao contrário do login e do cadastro. Ela só some no próximo envio. `[verification-pending-content.tsx:handleResend]`
+- Quando a resposta não chega (tempo esgotado de 30 s no `axios`, queda da conexão ou erro do proxy), a tela mostra "Não foi possível salvar a nova senha. Tente novamente.", mas a API pode ter gravado a senha e gastado o token. Se a pessoa tentar de novo, recebe "Este link venceu ou já foi usado." sem saber que a senha nova já vale. `[reset-password-content.tsx:toApiError]`
+- O `onSuccess` e o `onError` ficam nas opções do `useMutation`, então rodam mesmo depois que a tela sai. Se a pessoa toca na seta ou no logo enquanto o envio não volta, o toast "Senha alterada" aparece e o `router.replace('/auth/login')` tira a pessoa da página nova. Sem internet, o envio fica parado na fila (`networkMode` padrão `online`) e segue se a conexão voltar em até 5 minutos (`gcTime`), com o mesmo efeito. `[../_hooks/use-reset-password.ts:useResetPassword]`
 
 ## `app/auth/verify-email/_components`
 
-- A tela traduz 400 como "Token inválido ou expirado." e 404 como "Verificação não encontrada.", mas a API responde 404 para token inválido ou expirado (`TokenManager.consumeToken` lança `NotFoundException`). Então um link expirado mostra "Verificação não encontrada.". A API também responde 400 para token que não é UUID (`@Pattern` em `ConfirmEmailRequest`), e o `TOKEN_PATTERN` da tela deixa esses tokens passarem: um link malformado mostra "Token inválido ou expirado.". `[verify-email-content.tsx:VerifyEmailContent]`
-- O endpoint tem limite de tentativas (`@RateLimited`), e o 429 cai na mensagem genérica "Erro ao verificar email. Tente novamente.". `[verify-email-content.tsx:VerifyEmailContent]`
-- A tela não oferece nova tentativa, embora a mensagem genérica diga "Tente novamente.". O único botão vai para `/auth/login`, e só recarregar a página chama a API de novo. `[verify-email-content.tsx:VerifyEmailContent]`
+- Um 502 ou 504 do proxy `/backend` (API fora do ar) mostra "Não foi possível verificar o email." sem "Tentar novamente", porque chegou uma resposta. Recarregar a página tenta de novo. `[verify-email-content.tsx:VerifyEmailContent]`
+- Se a confirmação passa dos 30 s do `axios` mas a API termina e verifica a conta, a tela mostra "Tentar novamente", e a nova tentativa recebe 404 ("Link inválido ou expirado.") para uma conta já verificada. O botão "Ir para login" continua na tela, e o login funciona. `[verify-email-content.tsx:VerifyEmailContent]`
 
 ## `app/contact/_components`
 
@@ -71,11 +65,11 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/_components`
 
-- Um pet com `birthDate` nulo ou inválido (o banco aceita) mostra o ícone de calendário sozinho no card, porque `birthDateToHumanReadableAge` devolve `''` e a linha da idade aparece sempre. Hoje todos os pets da API têm data. Achado do `/code-review high` no PR 6 [pet-list-card.tsx:PetListCard].
-- Depois que a próxima página falha, uma recarga em segundo plano (ao voltar para a aba) limpa o estado de erro da próxima página no TanStack Query, mesmo quando a recarga também falha. O botão "Tentar novamente" some, e o sentinela, ainda na tela, pede a página que falhou mais uma vez sem clique. Se ela falhar de novo, o aviso e o botão voltam. Achado do Codex no PR 4 [pets-list.tsx:PetsList].
+- Um pet com `birthDate` nulo ou inválido (o banco aceita) mostra o ícone de calendário sozinho no card, porque `birthDateToHumanReadableAge` devolve `''` e a linha da idade aparece sempre. Hoje todos os pets da API têm data. [pet-list-card.tsx:PetListCard].
+- Depois que a próxima página falha, uma recarga em segundo plano (ao voltar para a aba) limpa o estado de erro da próxima página no TanStack Query, mesmo quando a recarga também falha. O botão "Tentar novamente" some, e o sentinela, ainda na tela, pede a página que falhou mais uma vez sem clique. Se ela falhar de novo, o aviso e o botão voltam. [pets-list.tsx:PetsList].
 - O aviso de falha da próxima página (`<p role='status'>`) entra na tela já com o texto. A maioria dos leitores de tela só anuncia mudanças numa região `role='status'` que já existia, então quem usa leitor de tela pode não ouvir que a lista parou. O botão "Tentar novamente" continua acessível pelo teclado [pets-list.tsx:PetsList].
-- A pré-carga das fotos (`priority` nos cards com índice menor que `pageLimit / 2`) usa o `pageLimit` lido uma vez ao montar. Se a janela muda de largura depois, a pré-carga continua a da largura antiga: ao ampliar de 1024 para 1440 px, a terceira foto da primeira linha fica `lazy`; ao reduzir, ela fica com `priority` na segunda linha. Achado do Codex no PR 4c [pets-list.tsx:PetsList].
-- Uma foto do card que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet. Na foto padrão, o `alt` continua "Foto de <nome>". Achados do `/code-review high` no PR 5 [pet-list-card.tsx:PetListCard].
+- A pré-carga das fotos (`priority` nos cards com índice menor que `pageLimit / 2`) usa o `pageLimit` lido uma vez ao montar. Se a janela muda de largura depois, a pré-carga continua a da largura antiga: ao ampliar de 1024 para 1440 px, a terceira foto da primeira linha fica `lazy`; ao reduzir, ela fica com `priority` na segunda linha. [pets-list.tsx:PetsList].
+- Uma foto do card que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet. Na foto padrão, o `alt` continua "Foto de <nome>". [pet-list-card.tsx:PetListCard].
 
 ## `app/pet/adoption`
 
@@ -88,17 +82,19 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/details/_components`
 
-- Um pet com `birthDate` nulo ou inválido mostra o ícone de calendário sozinho, como no card da lista. Achado do `/code-review high` no PR 6 [pet-details-card.tsx:PetDetailsCard].
-- A mensagem de erro do detalhe ("Algo não saiu como esperado.") entra no lugar do skeleton sem `role='alert'` nem `role='status'`, então quem usa leitor de tela não ouve que a página falhou. A lista da home tem o mesmo bloco. Achado do `/code-review high` no PR 4c [pet-details.tsx:PetDetails] [../../_components/pets-list.tsx:PetsList].
+- Um pet com `birthDate` nulo ou inválido mostra o ícone de calendário sozinho, como no card da lista. [pet-details-card.tsx:PetDetailsCard].
+- A mensagem de erro do detalhe ("Algo não saiu como esperado.") entra no lugar do skeleton sem `role='alert'` nem `role='status'`, então quem usa leitor de tela não ouve que a página falhou. A lista da home tem o mesmo bloco. [pet-details.tsx:PetDetails] [../../_components/pets-list.tsx:PetsList].
 - O `alt` da foto do abrigo é o texto em inglês `'shelter avatar'`, numa interface em português [pet-details-shelter-card.tsx:PetDetailsShelterCard].
-- Os nomes das miniaturas da galeria seguem a posição (avatar é a 1, fotos de 2 a 4), não só as que têm foto. Um pet sem avatar e com duas fotos tem "Mostrar foto 2" e "Mostrar foto 3", sem "foto 1". Hoje todos os pets da API têm avatar. Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
-- Se a miniatura com o foco do teclado não carrega, ela deixa de ser botão e o foco cai para o `body`. Só acontece com quem navega pelo teclado e chega à miniatura antes de a foto falhar. Achado do Codex no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
-- Se o `avatar` e uma foto têm a mesma URL, as duas miniaturas aparecem como escolhidas (`aria-pressed` compara a URL, não a posição). Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
-- Uma foto que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet: a falha é guardada pela URL, e a nova busca traz a mesma URL. Vale para o card do abrigo e a galeria. Achado do `/code-review high` no PR 5 [pet-details-image-gallery.tsx:PetDetailsImgageGallery] [pet-details-shelter-card.tsx:PetDetailsShelterCard].
+- Os nomes das miniaturas da galeria seguem a posição (avatar é a 1, fotos de 2 a 4), não só as que têm foto. Um pet sem avatar e com duas fotos tem "Mostrar foto 2" e "Mostrar foto 3", sem "foto 1". Hoje todos os pets da API têm avatar. [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
+- Se a miniatura com o foco do teclado não carrega, ela deixa de ser botão e o foco cai para o `body`. Só acontece com quem navega pelo teclado e chega à miniatura antes de a foto falhar. [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
+- Se o `avatar` e uma foto têm a mesma URL, as duas miniaturas aparecem como escolhidas (`aria-pressed` compara a URL, não a posição). [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
+- Uma foto que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet: a falha é guardada pela URL, e a nova busca traz a mesma URL. Vale para o card do abrigo e a galeria. [pet-details-image-gallery.tsx:PetDetailsImgageGallery] [pet-details-shelter-card.tsx:PetDetailsShelterCard].
 - Na foto padrão, a foto grande continua com o `alt` "Foto de <nome>", e o leitor de tela anuncia uma foto que não existe [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
 - O link "Página do abrigo" aponta para `#` [pet-details-shelter-card.tsx:PetDetailsShelterCard].
 
 ## `public/scripts`
+
+O script está desligado desde o PR 8 (nenhuma página carrega o arquivo). Os problemas abaixo valem se ele voltar a ser carregado.
 
 - As chamadas a `localStorage` e `sessionStorage` não estão protegidas pelos `try` certos. Com o armazenamento bloqueado, o script falha com erro de promessa não tratado no console. Se gravar o cache de IP falha, o script manda `"N/A"` e registra que todas as consultas de IP falharam. Se gravar o bloqueio depois de um 403 falha, a tela de bloqueio não aparece. [tracker-collector.js:CACHE_KEY] [tracker-collector.js:BANNED_KEY]
 - Erros no console de visitantes comuns: `console.error` quando as duas APIs de IP falham e `console.warn` quando o `POST` falha. Bloqueadores de anúncio costumam barrar `ipinfo.io` e o host do rastreador, então quem usa um vê esses erros a cada carregamento. Os `console.log` com prefixo `[Tracker]` também vão para produção. [tracker-collector.js:console]
@@ -107,6 +103,6 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `scripts`
 
-- O ESLint não classifica os arquivos de rota como `features`: o padrão `app/[!_]*/**` de `boundaries/elements` não casa com `app/about/page.tsx`, então `boundaries/element-types` não aponta uma camada privada que importa uma rota (medido no PR 6 com `@/app/about/page` e `../about/page` em `app/_lib`). Só o `pnpm validate:architecture` reprova esse caso. Achado do Codex no PR 6 [../eslint.config.mjs:boundaries/elements].
-- O validador resolve o caminho relativo a partir de `app/` e não classifica um destino que sai de `app/` e volta (`../../app/about/page` em `app/_lib`): essa grafia passa. Achado do Codex no PR 6 [validate-architecture.ts:resolveImportPath].
-- Uma camada privada que importa um arquivo da raiz de `app/` (por exemplo `@/app/layout`) reprova certo, mas a mensagem fala de uma rota: `Layer "_widgets" cannot import from feature "layout"`. `getLayerFromImport` trata todo primeiro segmento sem `_` como rota. Pelo mesmo motivo, uma rota que importa um arquivo da raiz (`@/app/layout` em `app/pet/...`) reprova com `cross-feature-import`. Achados do `/code-review high` e do drift no PR 6 [validate-architecture.ts:getLayerFromImport].
+- O ESLint não classifica os arquivos de rota como `features`: o padrão `app/[!_]*/**` de `boundaries/elements` não casa com `app/about/page.tsx`, então `boundaries/element-types` não aponta uma camada privada que importa uma rota (medido no PR 6 com `@/app/about/page` e `../about/page` em `app/_lib`). Só o `pnpm validate:architecture` reprova esse caso. [../eslint.config.mjs:boundaries/elements].
+- O validador resolve o caminho relativo a partir de `app/` e não classifica um destino que sai de `app/` e volta (`../../app/about/page` em `app/_lib`): essa grafia passa. [validate-architecture.ts:resolveImportPath].
+- Uma camada privada que importa um arquivo da raiz de `app/` (por exemplo `@/app/layout`) reprova certo, mas a mensagem fala de uma rota: `Layer "_widgets" cannot import from feature "layout"`. `getLayerFromImport` trata todo primeiro segmento sem `_` como rota. Pelo mesmo motivo, uma rota que importa um arquivo da raiz (`@/app/layout` em `app/pet/...`) reprova com `cross-feature-import`. [validate-architecture.ts:getLayerFromImport].

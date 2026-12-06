@@ -13,6 +13,7 @@ Exportações nomeadas, exceto onde indicado.
 - `Button`, `buttonVariants` `[button.tsx:Button]` `[button.tsx:buttonVariants]`. Props: `variant` (`default`, `outline`, `ghost`, `link`), `size` (`default`, `sm`, `icon`, `icon-sm`), `asChild`, `isLoading`.
 - `BackButton`, exportação padrão `[back-button.tsx:BackButton]`. Botão de voltar sem props: um `Button` `variant='ghost'` `size='icon'`, com `aria-label='voltar'`, as classes fixas `absolute left-8 top-12 text-white` e sem o fundo do hover do ghost. Só fica no lugar certo dentro de um ancestral posicionado: hoje é o `header` `relative` do `HorizontalLayout` `[horizontal-layout.tsx:HorizontalLayout]`.
 - `Checkbox` `[checkbox.tsx:Checkbox]`. Recebe as props do `Checkbox.Root` do Radix.
+- `Dialog`, `DialogClose`, `DialogContent`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogOverlay`, `DialogPortal`, `DialogTitle`, `DialogTrigger` `[dialog.tsx:Dialog]`. `DialogContent` aceita `showCloseButton` (padrão `true`, o X do canto); `DialogFooter` aceita `showCloseButton` (padrão `false`, um `Button` `outline` "Fechar").
 - `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup`, `FieldLegend`, `FieldSeparator`, `FieldSet`, `FieldContent`, `FieldTitle` `[field.tsx:Field]`. `Field` aceita `orientation` (`vertical`, `horizontal`, `responsive`). `FieldError` aceita `errors?: Array<{ message?: string } | undefined>` `[field.tsx:FieldError]`. `FieldLegend` aceita `variant` (`legend`, `label`) `[field.tsx:FieldLegend]`.
 - `ImageSkeleton`, exportação padrão `[image-skeleton.tsx:ImageSkeleton]`. Prop: `className`.
 - `InputGroup`, `InputGroupAddon`, `InputGroupText`, `InputGroupInput`, `InputGroupTextarea` `[input-group.tsx:InputGroup]`. `InputGroupAddon` aceita `align` (`inline-start`, `inline-end`, `block-start`, `block-end`) `[input-group.tsx:inputGroupAddonVariants]`.
@@ -31,9 +32,11 @@ Exportações nomeadas, exceto onde indicado.
 - `Field` com `data-invalid=true` pinta todo o grupo de `text-destructive` `[field.tsx:fieldVariants]`. O erro de um campo vai em `aria-invalid` no próprio controle, que troca a borda para `border-error` `[input.tsx:Input]` `[textarea.tsx:Textarea]` `[select.tsx:SelectTrigger]` `[input-group.tsx:InputGroup]`.
 - `FieldTitle` usa o mesmo `data-slot="field-label"` do `FieldLabel` `[field.tsx:FieldTitle]`, então os seletores de `field-label` pegam os dois.
 - No `InputGroupAddon`, o `onClick` próprio vem antes de `{...props}` `[input-group.tsx:InputGroupAddon]`: passar `onClick` substitui o foco automático no `input`. Esse foco procura só `input`, não `textarea`, e ignora cliques dentro de um `button`.
+- `DialogContent` abre num portal do Radix (fora do formulário e do rótulo no DOM), com o `DialogOverlay` por baixo `[dialog.tsx:DialogContent]`.
+- `DialogContent` tem `max-w-[calc(100%-2rem)]` (margem no celular) e `sm:max-w-sm`. Para alargar, passe `sm:max-w-*`: um `max-w-*` sem `sm:` apaga a margem pelo `cn` e perde para o `sm:max-w-sm` a partir de 640 px `[dialog.tsx:DialogContent]`. Os dois controles de fechar têm o nome "Fechar": num modal com botão "Fechar" próprio, use `showCloseButton={false}` para não repetir o nome.
 - `SelectContent` usa `position="popper"`, `align="center"` e `sideOffset={8}` por padrão `[select.tsx:SelectContent]`.
 - `Toaster` fixa `theme='light'`, os ícones de cada tipo de aviso, a fonte herdada e as cores e o canto dos avisos (no `style`); as props passadas vêm depois e podem trocar esses valores `[sonner.tsx:Toaster]`.
-- Têm `'use client'`: `back-button.tsx`, `checkbox.tsx`, `field.tsx`, `input-group.tsx`, `label.tsx`, `select.tsx`, `separator.tsx` e `sonner.tsx`. Os outros podem ser renderizados no servidor.
+- Têm `'use client'`: `back-button.tsx`, `checkbox.tsx`, `dialog.tsx`, `field.tsx`, `input-group.tsx`, `label.tsx`, `select.tsx`, `separator.tsx` e `sonner.tsx`. Os outros podem ser renderizados no servidor.
 
 ## Efeitos colaterais
 

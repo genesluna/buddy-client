@@ -148,17 +148,17 @@ describe('VerificationPendingContent', () => {
     const submitButton = screen.getByRole('button', { name: 'Enviar novo link' });
 
     await user.click(submitButton);
-    expect(await screen.findByText(/Email não encontrado/)).toBeInTheDocument();
+    expect(await screen.findByText('Erro ao reenviar email. Tente novamente.')).toBeInTheDocument();
 
     await user.click(submitButton);
     await waitFor(() => {
       expect(toastSuccess).toHaveBeenCalled();
     });
-    expect(screen.queryByText(/Email não encontrado/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Erro ao reenviar email. Tente novamente.')).not.toBeInTheDocument();
     toastSuccess.mockRestore();
   });
 
-  it('shows error message on email not found (404)', async () => {
+  it('shows the generic error on a 404, without saying the email has no account', async () => {
     const axiosError = new AxiosError('Not Found');
     axiosError.response = { status: 404 } as AxiosError['response'];
     mockAccountMutations.requestEmailVerification.mockRejectedValue(axiosError);
@@ -175,8 +175,28 @@ describe('VerificationPendingContent', () => {
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText('Email não encontrado. Verifique se digitou corretamente.')).toBeInTheDocument();
+      expect(screen.getByText('Erro ao reenviar email. Tente novamente.')).toBeInTheDocument();
     });
+    expect(screen.queryByText(/não encontrado/)).not.toBeInTheDocument();
+  });
+
+  it('clears the API error when the email changes', async () => {
+    const axiosError = new AxiosError('Too Many Requests');
+    axiosError.response = { status: 429 } as AxiosError['response'];
+    mockAccountMutations.requestEmailVerification.mockRejectedValue(axiosError);
+
+    const user = userEvent.setup();
+    render(<VerificationPendingContent />, { wrapper: createWrapper() });
+
+    const emailInput = screen.getByPlaceholderText('Seu email');
+    await user.type(emailInput, 'test@test.com');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Enviar novo link' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    await user.type(emailInput, 'x');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows error message on rate limit (429)', async () => {
