@@ -9,20 +9,18 @@ export function PageHeader() {
     { name: 'home', href: '/' },
     { name: 'sobre', href: '/about' },
     { name: 'contato', href: '/contact' },
-    { name: 'login', href: '/auth/login' },
   ];
 
   return (
-    <header className='h-60 w-full rounded-b-4xl bg-accent'>
+    <header className='h-52 w-full rounded-b-4xl bg-brand-600 md:h-60'>
       <div className='mx-auto grid w-[90%] max-w-[83.3125rem] grid-cols-8 items-center gap-4 pb-7 pt-1 sm:w-[80%]'>
         <Link
           href='/'
-          className='col-span-5 col-start-1 grow justify-start 2xl:col-span-2 2xl:col-start-4'
+          className='col-span-5 col-start-1 grow justify-start'
         >
           <Image
             src={RoundLogo}
             alt='Logo'
-            className='2xl:mx-auto'
             width={160}
             height={160}
             priority

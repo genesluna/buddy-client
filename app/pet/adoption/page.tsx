@@ -1,25 +1,29 @@
 import { HorizontalLayout } from '@/app/_widgets/layouts';
-import PetAdoptionForm from './_components/pet-adoption-form';
+import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
+import AdoptionGate from './_components/adoption-gate';
+
+export const metadata: Metadata = {
+  title: 'Buddy | Adoção',
+  description: 'Pedido de adoção',
+};
 
 interface AdoptionPageProps {
-  searchParams: Promise<{
-    id: string;
-    name: string;
-    gender: string;
-  }>;
+  searchParams: Promise<{ id?: string | string[] }>;
 }
 
 export default async function AdoptionPage({ searchParams }: AdoptionPageProps) {
-  const { id, name, gender } = await searchParams;
+  const { id } = await searchParams;
+  const parsedId = z.string().uuid().safeParse(id);
+
+  if (!parsedId.success) {
+    notFound();
+  }
+
   return (
     <HorizontalLayout>
-      <h1 className='text-3xl font-bold text-accent sm:text-4xl'>{`Adote ${
-        gender === 'Macho' ? 'o' : 'a'
-      } ${name}`}</h1>
-      <p className='mt-2 max-w-[467px] text-content-300 sm:text-lg'>
-        Faça sua solicitação e entraremos em contato o mais rápido possível.
-      </p>
-      <PetAdoptionForm petId={id} />
+      <AdoptionGate petId={parsedId.data} />
     </HorizontalLayout>
   );
 }

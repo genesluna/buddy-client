@@ -347,6 +347,11 @@ function validateImports(filePath: string): ValidationError[] {
     return errors;
   }
 
+  // Same as eslint.config.mjs, which turns boundaries/element-types off for tests
+  if (/\.test\.tsx?$/.test(filePath)) {
+    return errors;
+  }
+
   // Read file content with error handling
   let fileContent: string;
   try {
@@ -384,6 +389,15 @@ function validateImports(filePath: string): ValidationError[] {
           file: getRelativePath(filePath),
           rule: 'cross-feature-import',
           message: `Feature "${sourceFeature}" cannot import from feature "${targetFeature}". Move shared code to _entities, _components, or _lib.`,
+          severity: 'error',
+        });
+      }
+
+      if (sourceLayer && ALLOWED_IMPORTS[sourceLayer]) {
+        errors.push({
+          file: getRelativePath(filePath),
+          rule: 'layer-import',
+          message: `Layer "${sourceLayer}" cannot import from feature "${targetFeature}". Allowed: ${ALLOWED_IMPORTS[sourceLayer].join(', ') || 'none'}`,
           severity: 'error',
         });
       }

@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react';
 import { SmileySad } from '@phosphor-icons/react';
-import Button from '@/app/_components/ui/button';
+import Link from 'next/link';
+import { Button } from '@/app/_components/ui/button';
 import { reportError } from '@/app/_lib/error-reporting';
 
 interface ErrorProps {
@@ -16,11 +17,11 @@ export default function GlobalError({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <main className='grid min-h-screen place-content-center bg-gradient-to-b from-primary to-content-500 px-4'>
+    <main className='grid min-h-screen place-content-center bg-gradient-to-b from-brand-50 to-content-500 px-4'>
       <section className='text-center' role='alert'>
-        <h1 className='text-9xl font-black text-secondary'>Oops!</h1>
+        <h1 className='text-9xl font-black text-brand-400'>Oops!</h1>
 
-        <SmileySad size={64} className='mx-auto mt-8 text-secondary' weight='fill' />
+        <SmileySad size={64} className='mx-auto mt-8 text-brand-400' weight='fill' />
 
         <p className='mt-4 text-content-300'>
           Algo deu errado. Por favor, tente novamente.
@@ -33,8 +34,21 @@ export default function GlobalError({ error, reset }: ErrorProps) {
         )}
 
         <div className='mt-10 flex justify-center gap-4'>
-          <Button onClick={reset} label='Tentar novamente' className='w-auto px-5' />
-          <Button href='/' label='Voltar para home' outline className='w-auto px-5' />
+          <Button
+            onClick={reset}
+            className='w-auto px-5'
+          >
+            Tentar novamente
+          </Button>
+          <Button
+            asChild
+            className='w-auto px-5'
+            variant='outline'
+          >
+            <Link href='/'>
+              Voltar para home
+            </Link>
+          </Button>
         </div>
       </section>
     </main>

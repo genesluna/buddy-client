@@ -7,18 +7,27 @@ import {
   UserPlus,
 } from '@phosphor-icons/react/dist/ssr';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Button from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Button } from '@/app/_components/ui/button';
+import { Checkbox } from '@/app/_components/ui/checkbox';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import { hasApiFieldError } from '@/app/_lib/api/api-errors';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/app/_components/ui/input-group';
 import { useRegister } from '../_hooks/use-register';
 import { useForm, Controller } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AxiosError } from 'axios';
 import {
+  formatPhoneNumber,
   registerSchema,
   RegisterFormData,
 } from '../_config/register-schema';
 import Link from 'next/link';
+import TermsDialog from './terms-dialog';
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -31,8 +40,8 @@ export default function RegisterForm() {
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
-        if (error.response?.status === 409) {
-          setApiError('Este email já está cadastrado');
+        if (error.response?.status === 400 && hasApiFieldError(error, 'email')) {
+          setError('email', { type: 'api', message: 'Email já em uso.' });
         } else if (error.response?.status === 400) {
           setApiError('Dados inválidos. Verifique os campos.');
         } else if (error.response?.status === 429) {
@@ -50,6 +59,8 @@ export default function RegisterForm() {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
     formState: { errors, isValid },
   } = useForm<RegisterFormData>({
     mode: 'onBlur',
@@ -85,147 +96,174 @@ export default function RegisterForm() {
     <form
       noValidate
       onSubmit={handleSubmit(handleRegister)}
-      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8'
+      className='mt-8 flex w-full max-w-[467px] flex-col gap-4 lg:gap-8 lg:[&>*:has([data-slot=field-error])]:-mb-4'
     >
-      <Input
-        id='email'
-        placeholder='Email'
-        type='email'
-        autoComplete='email'
-        className='w-full max-w-[467px]'
-        icon={<Envelope size={28} className='text-content-200/75' />}
-        errorMessage={errors.email?.message}
-        disabled={isPending}
-        {...emailRegister}
-        onChange={(e) => {
-          clearApiError();
-          emailRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='phone-number'
-        placeholder='Telefone (apenas números)'
-        type='tel'
-        autoComplete='tel'
-        className='w-full max-w-[467px]'
-        icon={<Phone size={28} className='text-content-200/75' />}
-        errorMessage={errors.phoneNumber?.message}
-        disabled={isPending}
-        {...phoneRegister}
-        onChange={(e) => {
-          clearApiError();
-          phoneRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='password'
-        placeholder='Senha (6-16 caracteres)'
-        type='password'
-        autoComplete='new-password'
-        className='w-full max-w-[467px]'
-        icon={<LockSimple size={28} className='text-content-200/75' />}
-        errorMessage={errors.password?.message}
-        disabled={isPending}
-        {...passwordRegister}
-        onChange={(e) => {
-          clearApiError();
-          passwordRegister.onChange(e);
-        }}
-      />
-      <Input
-        id='confirm-password'
-        placeholder='Confirme a senha'
-        type='password'
-        autoComplete='new-password'
-        className='w-full max-w-[467px]'
-        icon={<LockSimple size={28} className='text-content-200/75' />}
-        errorMessage={errors.confirmPassword?.message}
-        disabled={isPending}
-        {...confirmPasswordRegister}
-        onChange={(e) => {
-          clearApiError();
-          confirmPasswordRegister.onChange(e);
-        }}
-      />
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <Envelope size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='email'
+            placeholder='Email'
+            type='email'
+            autoComplete='email'
+            disabled={isPending}
+            {...emailRegister}
+            onChange={(e) => {
+              clearApiError();
+              if (errors.email?.type === 'api') clearErrors('email');
+              emailRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.email?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.email?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <Phone size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='phone-number'
+            placeholder='Telefone com DDD'
+            type='tel'
+            autoComplete='tel'
+            disabled={isPending}
+            {...phoneRegister}
+            onChange={(e) => {
+              clearApiError();
+              e.target.value = formatPhoneNumber(e.target.value);
+              phoneRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.phoneNumber?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.phoneNumber?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <LockSimple size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='password'
+            placeholder='Senha (6-16 caracteres)'
+            type='password'
+            autoComplete='new-password'
+            disabled={isPending}
+            {...passwordRegister}
+            onChange={(e) => {
+              clearApiError();
+              passwordRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.password?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.password?.message}</FieldError>
+      </Field>
+      <Field className='w-full max-w-[467px]'>
+        <InputGroup>
+          <InputGroupAddon>
+            <LockSimple size={28} className='text-content-200/75' />
+          </InputGroupAddon>
+          <InputGroupInput
+            id='confirm-password'
+            placeholder='Confirme a senha'
+            type='password'
+            autoComplete='new-password'
+            disabled={isPending}
+            {...confirmPasswordRegister}
+            onChange={(e) => {
+              clearApiError();
+              confirmPasswordRegister.onChange(e);
+            }}
+            aria-invalid={!!errors.confirmPassword?.message}
+          />
+        </InputGroup>
+        <FieldError>{errors.confirmPassword?.message}</FieldError>
+      </Field>
 
-      <div className='flex flex-col gap-2'>
+      <div className='flex flex-col gap-1'>
         <div className='flex items-start gap-3'>
           <Controller
             name='termsOfUserConsent'
             control={control}
             render={({ field }) => (
-              <input
-                type='checkbox'
+              <Checkbox
                 id='terms'
                 checked={field.value}
-                onChange={(e) => {
+                onCheckedChange={(checked) => {
                   clearApiError();
-                  field.onChange(e.target.checked);
+                  field.onChange(checked === true);
                 }}
+                onBlur={field.onBlur}
+                ref={field.ref}
                 disabled={isPending}
-                className='mt-1 h-5 w-5 cursor-pointer rounded border-content-200 accent-accent'
+                aria-invalid={!!errors.termsOfUserConsent}
+                aria-labelledby='terms-text'
+                className='mt-0.5'
               />
             )}
           />
-          <label htmlFor='terms' className='cursor-pointer text-sm text-content-300'>
-            Li e aceito os{' '}
-            <Link
-              href='/terms-of-service'
-              className='text-accent underline hover:text-secondary'
-              target='_blank'
-              rel='noopener noreferrer'
-              prefetch={false}
-            >
-              Termos de Uso
-            </Link>{' '}
+          <p
+            id='terms-text'
+            className='text-sm text-content-300'
+            // Keeps the focus on the checkbox: its blur would show the terms error, the
+            // centered form would move up and the click would land outside the text.
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <label htmlFor='terms' className='cursor-pointer'>
+              Li e aceito os
+            </label>{' '}
+            <TermsDialog />{' '}
             e a{' '}
             <Link
               href='/privacy-policy'
-              className='text-accent underline hover:text-secondary'
+              className='text-brand-600 underline hover:text-brand-400'
               target='_blank'
               rel='noopener noreferrer'
               prefetch={false}
             >
               Política de Privacidade
             </Link>
-          </label>
-        </div>
-        {errors.termsOfUserConsent && (
-          <p className='ms-3 text-sm text-error'>
-            {errors.termsOfUserConsent.message}
           </p>
-        )}
+        </div>
+        <FieldError className='ms-7'>{errors.termsOfUserConsent?.message}</FieldError>
       </div>
 
       {apiError && (
-        <p className='text-center text-sm text-error' role='alert' aria-live='polite'>
+        <p className='text-center text-sm text-error lg:text-left' role='alert' aria-live='polite'>
           {apiError}
         </p>
       )}
 
-      <div className='flex flex-col items-center justify-center gap-4'>
+      <div className='flex flex-col items-center gap-4 lg:items-start'>
         <Button
           type='submit'
           aria-label='Criar conta'
-          label='Criar conta'
           className='w-full lg:w-72'
-          icon={<UserPlus size={28} />}
           isLoading={isPending}
           disabled={!isValid || isPending}
-        />
+        >
+          <UserPlus size={28} />
+          Criar conta
+        </Button>
         <Button
           type='button'
           aria-label='Já tenho uma conta'
-          label='Já tenho uma conta'
           className='mb-10 w-full lg:mb-auto lg:w-72'
-          outline
           disabled={isPending}
           onClick={() => {
             if (!isPending) {
               router.push('/auth/login');
             }
           }}
-        />
+          variant='outline'
+        >
+          Já tenho uma conta
+        </Button>
       </div>
     </form>
   );

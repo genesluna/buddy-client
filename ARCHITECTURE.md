@@ -1,4 +1,4 @@
-# Guia de Arquitetura - Buddy Client
+# Guia de Arquitetura do Buddy Client
 
 Este documento serve como guia de arquitetura e convenções para desenvolvedores que contribuem com o projeto Buddy. Siga estas diretrizes para manter a consistência do código.
 
@@ -16,17 +16,22 @@ O **Buddy** é uma aplicação web de adoção de animais de estimação que con
 | UI | React 19 |
 | Estilização | Tailwind CSS 4 |
 | Linguagem | TypeScript |
-| Gerenciamento de Estado | TanStack Query (React Query) |
+| Dados do servidor | TanStack Query (React Query) |
+| Estado do cliente | Zustand (instalado, ainda sem store) |
+| Componentes base | shadcn/ui (base Radix), em `app/_components/ui/` |
+| Toasts | Sonner (o `Toaster` fica em `app/layout.tsx`) |
 | Formulários | React Hook Form + Zod |
 | Cliente HTTP | Axios |
-| Ícones | Phosphor Icons |
+| Ícones | Phosphor Icons no app; Lucide dentro dos componentes do shadcn |
 | Testes | Jest + React Testing Library |
 
 ### Variáveis de Ambiente
 
 ```env
-NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api
+NEXT_PUBLIC_API_URL=https://buddy.propresto.app/api/v1
 ```
+
+O navegador nunca chama a API direto. O `next.config.mjs` repassa `/backend/*` para essa URL em todos os ambientes e troca a variável por `/backend` no bundle, porque os cookies de login são `SameSite=Strict`. Por isso, a API só funciona a partir do navegador. Para desenvolver, copie o `.env.example` para `.env.local`. O `pnpm dev:local` usa a API local na porta 8080.
 
 ---
 
@@ -40,81 +45,132 @@ O projeto utiliza uma arquitetura **Feature-Sliced Design (FSD)** adaptada para 
 app/
 ├── _entities/        # Camada 1: Modelos de domínio, operações de dados e estado
 │   ├── account/
-│   │   ├── model.ts        # Interfaces: AccountRequest, ConfirmEmailRequest
-│   │   └── mutations.ts    # registerAccount, requestEmailVerification
+│   │   ├── index.ts
+│   │   ├── model.ts        # AccountRequest, ConfirmEmailRequest, ResendVerificationRequest, ForgotPasswordRequest, ResetPasswordRequest
+│   │   └── mutations.ts    # registerAccount, requestEmailVerification, confirmEmailVerification, requestPasswordReset, resetPassword
 │   ├── auth/
-│   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse
+│   │   ├── index.ts
+│   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout
-│   │   ├── auth-context.tsx
-│   │   ├── use-auth.ts
+│   │   ├── queries.ts      # authQueries (me: GET /auth/me), reloadSession
+│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS, AUTH_MUTATION_KEYS
+│   │   ├── session-copy.ts # cópia do /me no localStorage (buddy_session), nunca token
+│   │   ├── use-session.ts  # useSession
 │   │   ├── use-logout.ts
-│   │   └── user-storage.ts
+│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin, canChooseProfile
 │   ├── pet/
 │   │   ├── model.ts        # Pet, PetImage, PetPage, PetInfiniteResponse
-│   │   ├── queries.ts      # fetchPets, fetchPetById, fetchPetsInfinite
-│   │   ├── mutations.ts    # create, update, delete
+│   │   ├── queries.ts      # petQueries (list, detail)
+│   │   ├── mutations.ts    # vazio por enquanto
 │   │   └── query-keys.ts   # PET_QUERY_KEYS
+│   ├── profile/
+│   │   ├── model.ts        # ProfileRequest
+│   │   └── mutations.ts    # registerProfile (POST /profiles/register)
 │   ├── shelter/
 │   │   └── model.ts        # Shelter, ShelterFull
+│   ├── terms/
+│   │   ├── model.ts        # TermsVersion
+│   │   ├── queries.ts      # termsQueries (active)
+│   │   └── query-keys.ts   # TERMS_QUERY_KEYS
 │   └── user/
 │       └── model.ts        # User, UserCredentials, UserRegistration
 │
 ├── _widgets/         # Camada 2: Blocos de UI compostos
 │   ├── layouts/
+│   │   ├── index.ts
 │   │   ├── horizontal-layout.tsx   # Layout para páginas de auth
 │   │   └── vertical-layout.tsx     # Layout principal (header, content, footer)
 │   ├── page-header/
+│   │   ├── index.ts
 │   │   ├── page-header.tsx
 │   │   ├── main-nav.tsx
-│   │   └── hamburger-nav.tsx
+│   │   ├── hamburger-nav.tsx
+│   │   ├── account-menu.tsx
+│   │   ├── header-account.ts
+│   │   └── use-sign-out.ts
 │   └── page-footer/
-│       └── page-footer.tsx
+│       ├── index.ts
+│       ├── page-footer.tsx
+│       └── social-icons.tsx
 │
 ├── _components/      # Camada 3: Componentes base compartilhados
 │   ├── ui/
 │   │   ├── button.tsx
-│   │   ├── input.tsx
-│   │   ├── combobox.tsx
+│   │   ├── dialog.tsx
+│   │   ├── input.tsx, input-group.tsx, textarea.tsx
+│   │   ├── checkbox.tsx, select.tsx, field.tsx, label.tsx, separator.tsx
+│   │   ├── popover.tsx
+│   │   ├── dropdown-menu.tsx
 │   │   ├── back-button.tsx
-│   │   └── image-skeleton.tsx
-│   └── loading-spinner.tsx
+│   │   ├── image-skeleton.tsx
+│   │   ├── screen-skeleton.tsx
+│   │   ├── retry-error.tsx
+│   │   ├── skeleton.tsx
+│   │   ├── sonner.tsx
+│   │   └── spinner.tsx
 │
 ├── _hooks/           # Hooks customizados compartilhados
 │   └── use-scroll-top.ts
 │
 ├── _lib/             # Utilitários puros e providers (sem dependências de entities)
 │   ├── api/
+│   │   ├── api-errors.ts       # hasApiFieldError(): o erro da API aponta um campo
 │   │   └── axios-instance.ts   # Axios configurado com interceptor 401
 │   ├── providers/
 │   │   └── react-query-provider.tsx
 │   ├── error-reporting.ts
-│   └── utils.ts                # cn(), calculateAge(), buildSearchParamsPath()
+│   ├── image-hosts.json        # Hosts das fotos: lidos pelo next.config.mjs e pela isValidImageUrl()
+│   ├── safe-redirect.ts        # safeRedirectPath(): destino seguro depois do login
+│   │                           # withRedirect(): caminho com ?redirect=
+│   └── utils.ts                # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(),
+│                               # buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 │
 ├── _types/           # Tipos TypeScript compartilhados
 ├── _assets/          # Assets estáticos (imagens, SVGs)
+├── layout.tsx, page.tsx, not-found.tsx
+├── error.tsx         # Erro geral (também há um em auth/ e em pet/)
 │
 └── [feature]/        # Camada 4: Rotas de features (UI, páginas, orquestração)
     ├── pet/
     │   ├── _components/    # Componentes específicos da feature
-    │   ├── _hooks/         # Hooks específicos da feature
     │   ├── _config/        # Configurações da feature
     │   ├── details/        # Página de detalhes do pet
-    │   └── adoption/       # Formulário de adoção
+    │   └── adoption/       # Página de adoção (aviso conforme a conta; com _components/ e _config/)
     ├── auth/
     │   ├── login/
     │   │   ├── _components/
     │   │   └── _hooks/
+    │   ├── choose-profile/
+    │   │   ├── _components/
+    │   │   ├── _hooks/
+    │   │   └── _config/
     │   ├── register/
     │   │   ├── _components/
     │   │   ├── _hooks/
     │   │   └── _config/
     │   ├── verify-email/
+    │   │   ├── _components/
+    │   │   └── _hooks/
+    │   ├── forgot-password/
+    │   │   ├── _components/
+    │   │   ├── _hooks/
+    │   │   └── _config/
+    │   ├── reset-password/
+    │   │   ├── _components/
+    │   │   ├── _hooks/
+    │   │   └── _config/
     │   └── verification-pending/
+    │       ├── _components/
+    │       ├── _hooks/
+    │       └── _config/
     ├── contact/
+    │   └── _components/
     └── about/
 ```
 
 > **Nota**: Pastas prefixadas com underscore (`_`) são privadas e não são tratadas como rotas pelo Next.js.
+
+> **Nota**: A entidade `auth` e cada pasta de `_widgets/` têm um `index.ts`. Importe por ele: `@/app/_entities/auth`, `@/app/_widgets/layouts`. A entidade `account` também tem, mas o código ainda importa os arquivos dela direto.
 
 ### Regras de Importação Entre Camadas
 
@@ -128,23 +184,27 @@ As importações devem seguir uma hierarquia unidirecional. Camadas inferiores *
                               ▲
 ┌─────────────────────────────────────────────────────────────┐
 │                      _widgets/ (Camada 2)                   │
-│     Pode importar: _entities, _components, _hooks, _lib    │
+│  Pode importar: _entities, _components, _hooks, _lib,       │
+│  _types, _assets                                            │
 └─────────────────────────────────────────────────────────────┘
                               ▲
 ┌─────────────────────────────────────────────────────────────┐
 │     _entities/ (Camada 1)    │    _hooks/ (compartilhados)  │
-│     Pode importar: _lib      │    Pode importar: _lib,      │
-│                              │    _entities                  │
+│     Pode importar: _lib,     │    Pode importar: _lib,      │
+│     _types                   │    _types, _entities         │
 └─────────────────────────────────────────────────────────────┘
                               ▲
 ┌─────────────────────────────────────────────────────────────┐
 │   _components/    │    _lib/    │    _types/    │  _assets/ │
 │   Pode importar:  │   Apenas    │   Apenas      │   Apenas  │
-│   _lib, _assets   │   _types    │   (base)      │   (base)  │
+│   _lib, _types,   │   _types    │   (base)      │   (base)  │
+│   _assets         │             │               │           │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 > **Nota**: Embora `_hooks` e `_entities` estejam no mesmo nível visual, `_hooks` pode importar de `_entities`, colocando-o efetivamente em uma camada conceitual superior.
+
+> **Nota**: As regras ficam em `scripts/validate-architecture.ts` (`pnpm validate:architecture`) e nas regras `boundaries` do `eslint.config.mjs`. Ao mudar uma regra, mude os dois, este guia e o `CLAUDE.md`.
 
 #### Exemplos de Importações
 
@@ -155,22 +215,21 @@ As importações devem seguir uma hierarquia unidirecional. Camadas inferiores *
 
 // _entities/ importando de _lib/
 // Arquivo: app/_entities/auth/mutations.ts
-import { api } from '@/app/_lib/api/axios-instance';
-
-// _widgets/ importando de _entities/
-// Arquivo: app/_widgets/page-header/page-header.tsx
-import { useAuth } from '@/app/_entities/auth/use-auth';
+import api from '@/app/_lib/api/axios-instance';
 
 // _widgets/ importando de _components/
-// Arquivo: app/_widgets/page-header/page-header.tsx
-import Button from '@/app/_components/ui/button';
+// Arquivo: app/_widgets/layouts/horizontal-layout.tsx
+import BackButton from '@/app/_components/ui/back-button';
 
 // Feature routes importando de qualquer camada
+// Arquivo: app/auth/login/_hooks/use-login.ts
+import { login, AuthRequest, authQueries } from '@/app/_entities/auth';
+
+// Arquivo: app/auth/login/_components/login-form.tsx
+import { Button } from '@/app/_components/ui/button';
+
 // Arquivo: app/auth/login/page.tsx
-import { useAuth } from '@/app/_entities/auth/use-auth';
-import { VerticalLayout } from '@/app/_widgets/layouts/vertical-layout';
-import Button from '@/app/_components/ui/button';
-import { cn } from '@/app/_lib/utils';
+import { HorizontalLayout } from '@/app/_widgets/layouts';
 
 // Feature usando hooks específicos da própria feature
 // Arquivo: app/auth/login/_components/login-form.tsx
@@ -186,15 +245,15 @@ import { useLogin } from '../_hooks/use-login';
 import { Pet } from '@/app/_entities/pet/model'; // ERRO!
 
 // _entities/ NÃO pode importar de _widgets/
-// Arquivo: app/_entities/auth/auth-context.tsx
-import { PageHeader } from '@/app/_widgets/page-header/page-header'; // ERRO!
+// Arquivo: app/_entities/auth/use-session.ts
+import { PageHeader } from '@/app/_widgets/page-header'; // ERRO!
 
 // _components/ NÃO pode importar de _entities/
 // Arquivo: app/_components/ui/button.tsx
-import { useAuth } from '@/app/_entities/auth/use-auth'; // ERRO!
+import { useSession } from '@/app/_entities/auth'; // ERRO!
 
 // Uma feature NÃO pode importar de outra feature
-// Arquivo: app/pet/_components/pet-card.tsx
+// Arquivo: app/pet/_components/pet-list-card.tsx
 import { useLogin } from '@/app/auth/login/_hooks/use-login'; // ERRO!
 ```
 
@@ -207,14 +266,14 @@ import { useLogin } from '@/app/auth/login/_hooks/use-login'; // ERRO!
 | Tipo | Padrão | Extensão | Exemplo |
 |------|--------|----------|---------|
 | Componentes | kebab-case | `.tsx` | `login-form.tsx`, `pet-details-card.tsx` |
-| Hooks | use-[nome] | `.ts` | `use-login.ts`, `use-pet-data.ts` |
+| Hooks | use-[nome] | `.ts` | `use-login.ts`, `use-session.ts` |
 | Modelos | model | `.ts` | `model.ts` |
 | Mutations | mutations | `.ts` | `mutations.ts` |
 | Queries | queries | `.ts` | `queries.ts` |
 | Query Keys | query-keys | `.ts` | `query-keys.ts` |
 | Schemas | [nome]-schema | `.ts` | `register-schema.ts` |
 | Config/Options | [nome]-options | `.ts` | `filter-options.ts` |
-| Context | [nome]-context | `.tsx` | `auth-context.tsx` |
+| Barril de exportação | index | `.ts` | `index.ts` |
 | Testes | [arquivo].test | `.ts` ou `.tsx` | `login-form.test.tsx` |
 | Páginas Next.js | page | `.tsx` | `page.tsx` |
 | Layouts Next.js | layout | `.tsx` | `layout.tsx` |
@@ -233,85 +292,83 @@ import { useLogin } from '@/app/auth/login/_hooks/use-login'; // ERRO!
 
 ```typescript
 // =====================================================
-// Interfaces de domínio - PascalCase
+// Interfaces de domínio: PascalCase
 // =====================================================
 export interface Pet {
   id: string;
   name: string;
-  species: string;
-  age: number;
+  birthDate: string | null;
+  specie: string;
+  gender: string;
+  // ...
+  shelterResponseCompact: Shelter;
 }
 
 export interface Shelter {
-  id: string;
-  name: string;
-  address: string;
+  nameShelter: string;
+  avatar: string | null;
 }
 
 
 // =====================================================
-// Interfaces de Request/Response - sufixo Request/Response
+// Interfaces de Request/Response: sufixo Request/Response
 // =====================================================
 export interface AuthRequest {
   email: string;
   password: string;
 }
 
+// Tokens travel in httpOnly cookies; the body only carries the profiles.
 export interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
   profiles: ProfileResponse[];
 }
 
 export interface ProfileResponse {
   name: string;
-  description: string;
+  description: string | null;
   profileType: ProfileType;
 }
 
 
 // =====================================================
-// Props de componentes - sufixo Props
+// Props de componentes: sufixo Props
 // =====================================================
 interface PetCardProps {
   pet: Pet;
-  onSelect?: (id: string) => void;
 }
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary';
-  isLoading?: boolean;
+interface PetDetailsCardProps {
+  pet: Pet;
 }
 
 
 // =====================================================
-// Types - PascalCase
+// Types: PascalCase
 // =====================================================
-export type ProfileType = 'SHELTER' | 'ADOPTER' | 'ADMIN';
-
-export type PetSpecies = 'dog' | 'cat' | 'bird' | 'other';
+export type ProfileType = 'USER' | 'SHELTER';
 
 
 // =====================================================
-// Form Data (inferido de Zod) - sufixo FormData ou Data
+// Form Data (inferido de Zod): sufixo FormData ou Data
 // =====================================================
 export type RegisterFormData = z.infer<typeof registerSchema>;
 
-export type LoginData = z.infer<typeof loginSchema>;
+type LoginData = z.infer<typeof loginSchema>; // local, no próprio formulário
 
 
 // =====================================================
 // Interfaces de paginação/resposta de lista
 // =====================================================
 export interface PetPage {
-  content: Pet[];
-  totalPages: number;
+  size: number;
   totalElements: number;
+  totalPages: number;
   number: number;
 }
 
 export interface PetInfiniteResponse {
-  pets: Pet[];
+  data: Pet[];
+  currentPage: number;
   nextPage: number | null;
 }
 ```
@@ -320,55 +377,71 @@ export interface PetInfiniteResponse {
 
 ```typescript
 // =====================================================
-// Componentes React - PascalCase, default export
+// Componentes de feature: PascalCase, default export
 // =====================================================
 export default function LoginForm() { ... }
 export default function PetDetailsCard({ pet }: PetDetailsCardProps) { ... }
 
 
 // =====================================================
-// Hooks - camelCase com prefixo 'use', named export
+// Componentes do shadcn em _components/ui: export nomeado
 // =====================================================
-export function useAuth() { ... }
+function Button({ className, variant, size, ...props }: ButtonProps) { ... }
+export { Button, buttonVariants };
+
+
+// =====================================================
+// Hooks: camelCase com prefixo 'use', named export
+// =====================================================
+export function useSession(): Session { ... }
 export function useLogin(options?: UseLoginOptions) { ... }
-export function useFetchPetsListInfinite(searchParams: string) { ... }
 
 
 // =====================================================
-// Funções de API - camelCase, verbo + substantivo
+// Funções de API: camelCase, verbo + substantivo
 // =====================================================
 export async function login(credentials: AuthRequest): Promise<AuthResponse> { ... }
 export async function logout(): Promise<void> { ... }
-export async function fetchPets(params?: string): Promise<{ pets: Pet[] }> { ... }
-export async function fetchPetById(id: string): Promise<Pet> { ... }
 export async function registerAccount(data: AccountRequest): Promise<void> { ... }
 
 
 // =====================================================
-// Query Keys - UPPER_SNAKE_CASE
+// Query Keys: UPPER_SNAKE_CASE
 // =====================================================
 export const PET_QUERY_KEYS = {
   all: ['pets'] as const,
   lists: () => [...PET_QUERY_KEYS.all, 'list'] as const,
-  list: (params: string) => [...PET_QUERY_KEYS.all, 'list', params] as const,
+  list: (filters: SearchParams, pageLimit: number) =>
+    [...PET_QUERY_KEYS.all, 'list', filters, pageLimit] as const,
   details: () => [...PET_QUERY_KEYS.all, 'detail'] as const,
   detail: (id: string) => [...PET_QUERY_KEYS.all, 'detail', id] as const,
 } as const;
 
 
 // =====================================================
-// Schemas Zod - camelCase com sufixo 'Schema'
+// Opções de query: camelCase com sufixo 'Queries'
 // =====================================================
-export const registerSchema = z.object({ ... });
-export const loginSchema = z.object({ ... });
-export const contactSchema = z.object({ ... });
+export const petQueries = {
+  list: (filters: SearchParams, pageLimit: number) => infiniteQueryOptions({ ... }),
+  detail: (id: string) => queryOptions({ ... }),
+};
 
 
 // =====================================================
-// Configurações/Options - camelCase
+// Schemas Zod: camelCase com sufixo 'Schema'
+// Schema simples fica no próprio formulário; o que tem teste
+// próprio vai para _config/.
+// =====================================================
+export const registerSchema = z.object({ ... }); // _config/register-schema.ts
+const loginSchema = z.object({ ... });           // login-form.tsx
+const contactSchema = z.object({ ... });         // contact-form.tsx
+
+
+// =====================================================
+// Configurações/Options: camelCase
 // =====================================================
 export const filterOptions = [
-  { label: 'Espécie', name: 'species', options: ['Cão', 'Gato'] },
+  { label: 'Espécie', name: 'species', options: ['Cão', 'Gato', 'Pássaro', 'Réptil', 'Peixe'] },
   { label: 'Sexo', name: 'gender', options: ['Macho', 'Fêmea'] },
 ];
 ```
@@ -385,104 +458,123 @@ export const filterOptions = [
 // app/pet/_components/pet-list-card.tsx
 'use client';
 
+import { CalendarBlank, MapPin } from '@phosphor-icons/react/dist/ssr';
+import { birthDateToHumanReadableAge, isValidImageUrl } from '@/app/_lib/utils';
+import noImg from '@/app/_assets/noimg.webp';
+import { Pet } from '@/app/_entities/pet/model';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Pet } from '@/app/_entities/pet/model';
-import { calculateAge } from '@/app/_lib/utils';
+import { useCallback, useState } from 'react';
 
 interface PetCardProps {
   pet: Pet;
+  priority?: boolean;
 }
 
-export default function PetListCard({ pet }: PetCardProps) {
-  const age = calculateAge(pet.birthDate);
+export default function PetListCard({ pet, priority = false }: PetCardProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const handleError = useCallback(() => setFailedSrc(pet.avatar), [pet.avatar]);
+  const src =
+    isValidImageUrl(pet.avatar) && pet.avatar !== failedSrc
+      ? pet.avatar
+      : noImg;
 
   return (
-    <Link href={`/pet/details/${pet.id}`}>
-      <article className="rounded-lg bg-white p-4 shadow-md">
+    <Link
+      href={`/pet/details?id=${pet.id}#`}
+      aria-label={pet.name}
+      className='h-[310px] w-auto rounded-3xl bg-white p-3 transition duration-300 ease-in-out hover:-translate-y-2 hover:shadow-xl'
+    >
+      <div className='relative h-[200px] w-full'>
         <Image
-          src={pet.images[0]?.url ?? '/placeholder.png'}
-          alt={pet.name}
-          width={200}
-          height={200}
-          className="rounded-md object-cover"
+          src={src}
+          unoptimized={src === noImg}
+          alt={`Foto de ${pet.name}`}
+          sizes='(max-width: 768px) 90vw, (max-width: 1280px) 40vw, (max-width: 1536px) 26vw, 18vw'
+          fill
+          className='rounded-2xl object-cover grayscale-0 transition duration-700 ease-in-out hover:grayscale'
+          priority={priority}
+          onError={handleError}
         />
-        <h3 className="mt-2 font-semibold">{pet.name}</h3>
-        <p className="text-sm text-content-200">{age}</p>
-      </article>
+      </div>
+
+      <div className='px-3 pt-2'>
+        <h3 className='text-md font-semibold'>{pet.name}</h3>
+
+        <div className='mt-1 flex items-center gap-1'>
+          <CalendarBlank size={18} className='text-brand-600' />
+          <span className='text-sm'>
+            {birthDateToHumanReadableAge(pet.birthDate)}
+          </span>
+        </div>
+
+        <div className='mt-1 flex items-center gap-1'>
+          <MapPin size={18} className='text-brand-600' />
+          <span className='text-sm'>{pet.location}</span>
+        </div>
+      </div>
     </Link>
   );
 }
 ```
 
-#### Componente com forwardRef (para UI components)
+#### Campo de formulário (shadcn/ui)
+
+Os campos usam os componentes do shadcn em `app/_components/ui/`. O erro fica no campo (`aria-invalid`), não no `Field`: o `Field` do shadcn com `data-invalid` pinta o rótulo e o texto de vermelho, e o app só pinta a borda e a mensagem.
 
 ```typescript
-// app/_components/ui/input.tsx
-'use client';
-
-import { forwardRef } from 'react';
-import { cn } from '@/app/_lib/utils';
-
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  error?: string;
-}
-
-const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, className, ...props }, ref) => {
-    return (
-      <div className="flex flex-col gap-1">
-        {label && (
-          <label className="text-sm font-medium text-content-300">
-            {label}
-          </label>
-        )}
-        <input
-          ref={ref}
-          className={cn(
-            'rounded-lg border border-gray-300 px-4 py-2',
-            'focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20',
-            error && 'border-error',
-            className
-          )}
-          {...props}
-        />
-        {error && <span className="text-sm text-error">{error}</span>}
-      </div>
-    );
-  }
-);
-
-Input.displayName = 'Input';
-
-export default Input;
+<Field className="w-full max-w-[467px]">
+  <InputGroup>
+    <InputGroupAddon>
+      <Envelope size={28} className="text-content-200/75" />
+    </InputGroupAddon>
+    <InputGroupInput
+      id="email"
+      type="email"
+      placeholder="Email"
+      aria-invalid={!!errors.email?.message}
+      {...register('email')}
+    />
+  </InputGroup>
+  <FieldError>{errors.email?.message}</FieldError>
+</Field>
 ```
 
 #### Componente de Formulário com React Hook Form + Zod
 
 ```typescript
-// app/auth/login/_components/login-form.tsx
+// app/auth/login/_components/login-form.tsx (resumido)
 'use client';
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import Button from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Button } from '@/app/_components/ui/button';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import { Input } from '@/app/_components/ui/input';
+import { choosesProfileAfterLogin } from '@/app/_entities/auth';
+import { withRedirect } from '@/app/_lib/safe-redirect';
 import { useLogin } from '../_hooks/use-login';
 
 const loginSchema = z.object({
-  email: z.string().email('Insira um email válido'),
-  password: z.string().min(8, 'A senha deve ter pelo menos 8 caracteres'),
+  email: z.string().trim().toLowerCase().email('Insira um email válido'),
+  password: z
+    .string()
+    .min(6, 'A senha deve ter pelo menos 6 caracteres')
+    .max(16, 'A senha deve ter no máximo 16 caracteres'),
 });
 
 type LoginData = z.infer<typeof loginSchema>;
 
-export default function LoginForm() {
+interface LoginFormProps {
+  redirectTo?: string;
+}
+
+export default function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const router = useRouter();
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -491,12 +583,29 @@ export default function LoginForm() {
     handleSubmit,
     formState: { errors },
   } = useForm<LoginData>({
+    mode: 'onBlur',
     resolver: zodResolver(loginSchema),
   });
 
+  // Fixed Portuguese messages per HTTP status: never show the backend's text.
   const { mutate: loginMutate, isPending } = useLogin({
-    onSuccess: () => router.push('/pet'),
-    onError: (error) => setApiError(error.message),
+    onSuccess: (account) =>
+      router.replace(
+        choosesProfileAfterLogin(account)
+          ? withRedirect('/auth/choose-profile', redirectTo)
+          : redirectTo,
+      ),
+    onError: (error) => {
+      if (error instanceof AxiosError && error.response?.status === 401) {
+        setApiError('Email ou senha inválidos');
+      } else if (error instanceof AxiosError && error.response?.status === 403) {
+        setApiError('Esta conta não está ativa.');
+      } else if (error instanceof AxiosError && error.response?.status === 429) {
+        setApiError('Muitas tentativas. Aguarde antes de tentar novamente.');
+      } else {
+        setApiError('Erro ao fazer login. Tente novamente.');
+      }
+    },
   });
 
   function handleLogin(data: LoginData) {
@@ -505,20 +614,26 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(handleLogin)} className="flex flex-col gap-4">
-      <Input
-        type="email"
-        placeholder="Email"
-        error={errors.email?.message}
-        {...register('email')}
-      />
+    <form noValidate onSubmit={handleSubmit(handleLogin)} className="flex flex-col gap-4">
+      <Field>
+        <Input
+          type="email"
+          placeholder="Email"
+          aria-invalid={!!errors.email?.message}
+          {...register('email')}
+        />
+        <FieldError>{errors.email?.message}</FieldError>
+      </Field>
 
-      <Input
-        type="password"
-        placeholder="Senha"
-        error={errors.password?.message}
-        {...register('password')}
-      />
+      <Field>
+        <Input
+          type="password"
+          placeholder="Senha"
+          aria-invalid={!!errors.password?.message}
+          {...register('password')}
+        />
+        <FieldError>{errors.password?.message}</FieldError>
+      </Field>
 
       {apiError && (
         <p className="text-sm text-error" role="alert">
@@ -526,7 +641,9 @@ export default function LoginForm() {
         </p>
       )}
 
-      <Button type="submit" label="Entrar" isLoading={isPending} />
+      <Button type="submit" isLoading={isPending}>
+        Entrar
+      </Button>
     </form>
   );
 }
@@ -538,33 +655,40 @@ export default function LoginForm() {
 
 ```typescript
 // app/auth/login/_hooks/use-login.ts
-import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+'use client';
 
-import { login } from '@/app/_entities/auth/mutations';
-import { useAuth } from '@/app/_entities/auth/use-auth';
-import { AuthRequest } from '@/app/_entities/auth/model';
+import { useRef, useEffect } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { login, AuthRequest, CurrentAccount, reloadSession } from '@/app/_entities/auth';
 
 interface UseLoginOptions {
-  onSuccess?: () => void;
+  onSuccess?: (account: CurrentAccount) => void;
   onError?: (error: Error) => void;
 }
 
 export function useLogin(options?: UseLoginOptions) {
-  const { setAuthUser } = useAuth();
+  const queryClient = useQueryClient();
 
-  // Ref para callbacks estáveis (evita re-renders desnecessários)
   const optionsRef = useRef(options);
-
   useEffect(() => {
     optionsRef.current = options;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [options?.onSuccess, options?.onError]);
 
   return useMutation({
-    mutationFn: (credentials: AuthRequest) => login(credentials),
-    onSuccess: (data) => {
-      setAuthUser(data);
-      optionsRef.current?.onSuccess?.();
+    mutationFn: async (credentials: AuthRequest) => {
+      await login(credentials);
+      let account;
+      try {
+        account = await reloadSession(queryClient);
+      } catch {
+        throw new SessionNotConfirmedError();
+      }
+      if (!account) throw new SessionNotConfirmedError();
+      return account;
+    },
+    onSuccess: (account) => {
+      optionsRef.current?.onSuccess?.(account);
     },
     onError: (error: Error) => {
       optionsRef.current?.onError?.(error);
@@ -573,36 +697,19 @@ export function useLogin(options?: UseLoginOptions) {
 }
 ```
 
-#### Hook de Query com Infinite Scroll
+#### Leitura com as opções da entidade
+
+As features não criam hooks para ler dados: chamam `useQuery` ou `useInfiniteQuery` com as opções de `_entities/*/queries.ts` e acrescentam só o que é da tela (como `enabled`).
 
 ```typescript
-// app/pet/_hooks/use-pet-data.ts
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+// app/pet/_components/pets-list.tsx (resumido)
+import { petQueries } from '@/app/_entities/pet/queries';
+import { useInfiniteQuery } from '@tanstack/react-query';
 
-import { fetchPetsInfinite, fetchPetById } from '@/app/_entities/pet/queries';
-import { PET_QUERY_KEYS } from '@/app/_entities/pet/query-keys';
-
-export function useFetchPetsListInfinite(
-  searchParamsPath: string,
-  pageLimit: number
-) {
-  return useInfiniteQuery({
-    queryKey: PET_QUERY_KEYS.list(searchParamsPath),
-    queryFn: ({ pageParam }) =>
-      fetchPetsInfinite(pageParam, searchParamsPath, pageLimit),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => lastPage.nextPage,
-    enabled: pageLimit > 0,
-  });
-}
-
-export function useFetchPetById(petId: string) {
-  return useQuery({
-    queryKey: PET_QUERY_KEYS.detail(petId),
-    queryFn: () => fetchPetById(petId),
-    enabled: !!petId,
-  });
-}
+const { data, isError, isPending, fetchNextPage } = useInfiniteQuery({
+  ...petQueries.list(searchParams, pageLimit),
+  enabled: pageLimit > 0,
+});
 ```
 
 ### 4.3 Entity Layer
@@ -611,35 +718,36 @@ export function useFetchPetById(petId: string) {
 
 ```typescript
 // app/_entities/pet/model.ts
+import { Shelter } from '../shelter/model';
+
 export interface Pet {
   id: string;
   name: string;
-  species: string;
-  breed: string;
-  gender: 'MALE' | 'FEMALE';
-  birthDate: string;
+  birthDate: string | null;
+  specie: string;
+  gender: string;
+  weight: number;
   description: string;
-  status: 'AVAILABLE' | 'ADOPTED' | 'PENDING';
+  location: string;
+  avatar: string | null;
   images: PetImage[];
-  shelter: Shelter;
+  shelterResponseCompact: Shelter;
 }
 
 export interface PetImage {
-  id: string;
-  url: string;
-  isPrimary: boolean;
+  imageUrl: string | null;
 }
 
 export interface PetPage {
-  content: Pet[];
-  totalPages: number;
-  totalElements: number;
-  number: number;
   size: number;
+  totalElements: number;
+  totalPages: number;
+  number: number;
 }
 
 export interface PetInfiniteResponse {
-  pets: Pet[];
+  data: Pet[];
+  currentPage: number;
   nextPage: number | null;
 }
 ```
@@ -648,59 +756,97 @@ export interface PetInfiniteResponse {
 
 ```typescript
 // app/_entities/pet/query-keys.ts
+import { SearchParams } from '@/app/_types/props';
+
 export const PET_QUERY_KEYS = {
   all: ['pets'] as const,
   lists: () => [...PET_QUERY_KEYS.all, 'list'] as const,
-  list: (params: string) => [...PET_QUERY_KEYS.all, 'list', params] as const,
+  list: (filters: SearchParams, pageLimit: number) =>
+    [...PET_QUERY_KEYS.all, 'list', filters, pageLimit] as const,
   details: () => [...PET_QUERY_KEYS.all, 'detail'] as const,
   detail: (id: string) => [...PET_QUERY_KEYS.all, 'detail', id] as const,
 } as const;
-
-export const PET_PUBLIC_QUERY_KEYS = PET_QUERY_KEYS.all;
 ```
 
 #### Queries (Operações de Leitura)
 
+A API devolve a lista no formato HAL: os pets ficam em `_embedded.pets` e a paginação em `page`. Cada entidade expõe as opções do TanStack Query (`queryOptions` e `infiniteQueryOptions`), com a chave e a função juntas, e lê pela instância `api`.
+
 ```typescript
 // app/_entities/pet/queries.ts
-import { api } from '@/app/_lib/api/axios-instance';
-import { Pet, PetPage, PetInfiniteResponse } from './model';
+import api from '@/app/_lib/api/axios-instance';
+import { SearchParams } from '@/app/_types/props';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { Pet, PetInfiniteResponse, PetPage } from './model';
+import { PET_QUERY_KEYS } from './query-keys';
 
-export async function fetchPets(params?: string): Promise<{ pets: Pet[] }> {
-  const url = params ? `/pets?${params}` : '/pets';
-  const response = await api.get<PetPage>(url);
-  return { pets: response.data.content };
+interface PetListResponse {
+  _embedded?: { pets: Pet[] };
+  page?: PetPage;
 }
 
-export async function fetchPetsInfinite(
+function withoutEmptyFilters(filters: SearchParams): SearchParams {
+  return Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value)
+  ) as SearchParams;
+}
+
+async function fetchPetsPage(
+  filters: SearchParams,
   pageParam: number,
-  searchParamsPath: string,
   pageLimit: number
 ): Promise<PetInfiniteResponse> {
-  const params = new URLSearchParams(searchParamsPath);
-  params.set('page', String(pageParam));
-  params.set('size', String(pageLimit));
+  const { data } = await api.get<PetListResponse>('/pets', {
+    params: {
+      ...filters,
+      page: pageParam,
+      size: pageLimit,
+      sort: 'createDate,asc',
+    },
+  });
 
-  const response = await api.get<PetPage>(`/pets?${params.toString()}`);
-  const { content, number, totalPages } = response.data;
+  const page = data.page;
+  const nextPage =
+    page && page.number + 1 < page.totalPages ? page.number + 1 : null;
 
   return {
-    pets: content,
-    nextPage: number + 1 < totalPages ? number + 1 : null,
+    data: data._embedded?.pets ?? [],
+    currentPage: page?.number ?? pageParam,
+    nextPage,
   };
 }
 
-export async function fetchPetById(id: string): Promise<Pet> {
-  const response = await api.get<Pet>(`/pets/${id}`);
-  return response.data;
+async function fetchPetById(id: string): Promise<Pet | null> {
+  const { data } = await api.get<PetListResponse>('/pets', { params: { id } });
+
+  return data._embedded?.pets[0] ?? null;
 }
+
+export const petQueries = {
+  list: (filters: SearchParams, pageLimit: number) => {
+    const activeFilters = withoutEmptyFilters(filters);
+
+    return infiniteQueryOptions({
+      queryKey: PET_QUERY_KEYS.list(activeFilters, pageLimit),
+      queryFn: ({ pageParam }) =>
+        fetchPetsPage(activeFilters, pageParam, pageLimit),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => lastPage.nextPage,
+    });
+  },
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: PET_QUERY_KEYS.detail(id),
+      queryFn: () => fetchPetById(id),
+    }),
+};
 ```
 
 #### Mutations (Operações de Escrita)
 
 ```typescript
 // app/_entities/auth/mutations.ts
-import { api } from '@/app/_lib/api/axios-instance';
+import api from '@/app/_lib/api/axios-instance';
 import { AuthRequest, AuthResponse } from './model';
 
 export async function login(credentials: AuthRequest): Promise<AuthResponse> {
@@ -724,15 +870,18 @@ export const registerSchema = z
     email: z.string().email('Insira um email válido'),
     phoneNumber: z
       .string()
-      .min(4, 'O telefone deve ter pelo menos 4 dígitos')
-      .regex(/^\d+$/, 'O telefone deve conter apenas números'),
+      .transform(onlyDigits)
+      .pipe(z.string().regex(/^[1-9]\d{9,10}$/, 'Digite o telefone com DDD')),
     password: z
       .string()
-      .min(6, 'A senha deve ter pelo menos 6 caracteres'),
+      .min(6, 'A senha deve ter pelo menos 6 caracteres')
+      .max(16, 'A senha deve ter no máximo 16 caracteres'),
     confirmPassword: z.string(),
-    termsOfUserConsent: z.boolean().refine((val) => val === true, {
-      message: 'Você deve aceitar os termos de uso',
-    }),
+    termsOfUserConsent: z
+      .boolean()
+      .refine((val) => val === true, {
+        message: 'Você deve aceitar os termos de uso',
+      }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'As senhas devem ser iguais',
@@ -751,19 +900,19 @@ export type RegisterFormData = z.infer<typeof registerSchema>;
 - **Localização**: Testes são co-localizados com os arquivos fonte
 - **Nomenclatura**: `[nome-arquivo].test.ts` ou `[nome-arquivo].test.tsx`
 - **Extensão**: `.test.ts` para lógica pura, `.test.tsx` para componentes/hooks
+- **Nomes**: `describe` e `it` em inglês (`'renders all form fields'`)
+- **Variável de ambiente**: os testes precisam de `NEXT_PUBLIC_API_URL`, e o Jest não lê o `.env.local`. Rode sempre `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test` (o mesmo valor do CI)
 
 ### Teste de Componente
 
 ```typescript
-// app/auth/login/_components/login-form.test.tsx
+// app/auth/login/_components/login-form.test.tsx (resumido)
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { AuthProvider } from '@/app/_entities/auth/auth-context';
 import LoginForm from './login-form';
 
-// Mock do hook de login
 jest.mock('../_hooks/use-login', () => ({
   useLogin: jest.fn(() => ({
     mutate: jest.fn(),
@@ -771,10 +920,9 @@ jest.mock('../_hooks/use-login', () => ({
   })),
 }));
 
-// Mock do next/navigation
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
 }));
 
 describe('LoginForm', () => {
@@ -788,9 +936,7 @@ describe('LoginForm', () => {
 
     return function Wrapper({ children }: { children: React.ReactNode }) {
       return (
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>{children}</AuthProvider>
-        </QueryClientProvider>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       );
     };
   }
@@ -799,7 +945,7 @@ describe('LoginForm', () => {
     jest.clearAllMocks();
   });
 
-  it('renderiza todos os campos do formulário', () => {
+  it('renders all form fields', () => {
     render(<LoginForm />, { wrapper: createWrapper() });
 
     expect(screen.getByPlaceholderText('Email')).toBeInTheDocument();
@@ -807,7 +953,7 @@ describe('LoginForm', () => {
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
   });
 
-  it('mostra erro de validação para email inválido', async () => {
+  it('shows validation error for invalid email', async () => {
     const user = userEvent.setup();
     render(<LoginForm />, { wrapper: createWrapper() });
 
@@ -820,7 +966,7 @@ describe('LoginForm', () => {
     });
   });
 
-  it('submete o formulário com dados válidos', async () => {
+  it('submits the form with valid data', async () => {
     const user = userEvent.setup();
     const { useLogin } = require('../_hooks/use-login');
     const mockMutate = jest.fn();
@@ -845,19 +991,21 @@ describe('LoginForm', () => {
 ### Teste de Hook
 
 ```typescript
-// app/auth/login/_hooks/use-login.test.tsx
+// app/auth/login/_hooks/use-login.test.tsx (resumido)
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 
-import * as authMutations from '@/app/_entities/auth/mutations';
+import * as authMutations from '../../../_entities/auth/mutations';
 import { useLogin } from './use-login';
 
-jest.mock('@/app/_entities/auth/mutations');
-jest.mock('@/app/_entities/auth/use-auth', () => ({
-  useAuth: () => ({
-    setAuthUser: jest.fn(),
-  }),
+const mockFetchMe = jest.fn();
+
+// jest.mock does not resolve the @/ alias here: use the relative path.
+jest.mock('../../../_entities/auth/mutations');
+jest.mock('../../../_entities/auth/queries', () => ({
+  authQueries: { me: () => ({ queryKey: ['auth', 'me'], queryFn: () => mockFetchMe() }) },
+  reloadSession: () => mockFetchMe(),
 }));
 
 const mockAuthMutations = authMutations as jest.Mocked<typeof authMutations>;
@@ -884,13 +1032,10 @@ describe('useLogin', () => {
     jest.clearAllMocks();
   });
 
-  it('chama mutation de login e define estado de auth no sucesso', async () => {
-    const authResponse = {
-      accessToken: 'token',
-      refreshToken: 'refresh',
-      profiles: [{ name: 'Test', description: 'desc', profileType: 'SHELTER' }],
-    };
-    mockAuthMutations.login.mockResolvedValue(authResponse);
+  it('fetches /me after the login and only then calls onSuccess', async () => {
+    mockAuthMutations.login.mockResolvedValue({ profiles: [] });
+    const account = { accountId: 'a1', email: 'test@test.com', isVerified: true, profiles: [] };
+    mockFetchMe.mockResolvedValue(account);
 
     const onSuccess = jest.fn();
     const { result } = renderHook(() => useLogin({ onSuccess }), {
@@ -903,10 +1048,11 @@ describe('useLogin', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(onSuccess).toHaveBeenCalled();
+    expect(mockFetchMe).toHaveBeenCalledTimes(1);
+    expect(onSuccess).toHaveBeenCalledWith(account);
   });
 
-  it('chama callback de erro quando login falha', async () => {
+  it('calls onError callback on failure', async () => {
     const error = new Error('Credenciais inválidas');
     mockAuthMutations.login.mockRejectedValue(error);
 
@@ -929,10 +1075,19 @@ describe('useLogin', () => {
 ### Teste de Mutation/API
 
 ```typescript
-// app/_entities/auth/mutations.test.ts
+// app/_entities/auth/mutations.test.ts (resumido)
 import MockAdapter from 'axios-mock-adapter';
 
-import { api } from '@/app/_lib/api/axios-instance';
+// A plain axios instance replaces the real one, so its 401 refresh interceptor stays out of the test.
+jest.mock('../../_lib/api/axios-instance', () => {
+  const axios = jest.requireActual('axios');
+  return {
+    __esModule: true,
+    default: axios.create(),
+  };
+});
+
+import api from '../../_lib/api/axios-instance';
 import { login, logout } from './mutations';
 
 describe('auth mutations', () => {
@@ -947,10 +1102,8 @@ describe('auth mutations', () => {
   });
 
   describe('login', () => {
-    it('chama o endpoint correto com credenciais', async () => {
+    it('calls correct endpoint with credentials', async () => {
       const authResponse = {
-        accessToken: 'token',
-        refreshToken: 'refresh',
         profiles: [{ name: 'Test', description: 'desc', profileType: 'SHELTER' }],
       };
       mockApi.onPost('/auth/login').reply(200, authResponse);
@@ -964,7 +1117,7 @@ describe('auth mutations', () => {
       expect(mockApi.history.post[0].url).toBe('/auth/login');
     });
 
-    it('lança erro quando login falha', async () => {
+    it('throws error on failed login', async () => {
       mockApi.onPost('/auth/login').reply(401, { message: 'Invalid credentials' });
 
       await expect(
@@ -976,7 +1129,7 @@ describe('auth mutations', () => {
   });
 
   describe('logout', () => {
-    it('chama o endpoint de logout', async () => {
+    it('calls correct endpoint', async () => {
       mockApi.onPost('/auth/logout').reply(200);
 
       await logout();
@@ -990,7 +1143,7 @@ describe('auth mutations', () => {
 ### Teste de Schema Zod
 
 ```typescript
-// app/auth/register/_config/register-schema.test.ts
+// app/auth/register/_config/register-schema.test.ts (resumido)
 import { registerSchema } from './register-schema';
 
 describe('registerSchema', () => {
@@ -1018,12 +1171,12 @@ describe('registerSchema', () => {
     }
   }
 
-  it('valida dados corretos', () => {
+  it('validates correct data', () => {
     const result = registerSchema.safeParse(validData);
     expect(result.success).toBe(true);
   });
 
-  it('rejeita email inválido', () => {
+  it('rejects invalid email', () => {
     expectValidationError(
       { email: 'email-invalido' },
       'email',
@@ -1031,7 +1184,7 @@ describe('registerSchema', () => {
     );
   });
 
-  it('rejeita senhas diferentes', () => {
+  it('rejects when passwords do not match', () => {
     expectValidationError(
       { confirmPassword: 'senha-diferente' },
       'confirmPassword',
@@ -1039,7 +1192,7 @@ describe('registerSchema', () => {
     );
   });
 
-  it('rejeita termos não aceitos', () => {
+  it('rejects when terms are not accepted', () => {
     expectValidationError(
       { termsOfUserConsent: false },
       'termsOfUserConsent',
@@ -1101,7 +1254,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 
 const HeavyComponent = dynamic(() => import('./heavy-component'), {
-  loading: () => <LoadingSpinner />,
+  loading: () => <Spinner />,
 });
 
 // ✅ BOM: Memoização quando necessário
@@ -1119,45 +1272,35 @@ const ExpensiveList = memo(function ExpensiveList({ items }: Props) {
 
 ### Tratamento de Erros
 
+- **Erro de API num formulário:** traduza o status HTTP para uma mensagem fixa em português e mostre dentro do formulário, com `role='alert'` (exemplo no `LoginForm` da seção 4.1). Não mostre o texto que vem do back-end.
+- **Confirmação de ação:** toast, com `toast.success('...')` de `sonner`. As regras de onde mostrar cada aviso estão no [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+- **Erro de renderização:** os `error.tsx` (em `app/`, `app/auth/` e `app/pet/`) mostram a tela de erro e mandam o erro para o `reportError`.
+
 ```typescript
-// ✅ BOM: Tratar erros de API com feedback ao usuário
-const [apiError, setApiError] = useState<string | null>(null);
-
-const { mutate, isPending } = useLogin({
-  onSuccess: () => router.push('/pet'),
-  onError: (error) => {
-    if (error instanceof AxiosError) {
-      setApiError(error.response?.data?.message ?? 'Erro ao fazer login');
-    } else {
-      setApiError('Erro inesperado. Tente novamente.');
-    }
-  },
-});
-
-// ✅ BOM: Error boundaries para erros de renderização
-// app/error.tsx
+// app/error.tsx (resumido)
 'use client';
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error;
+import { useEffect } from 'react';
+import { reportError } from '@/app/_lib/error-reporting';
+
+interface ErrorProps {
+  error: Error & { digest?: string };
   reset: () => void;
-}) {
-  return (
-    <div>
-      <h2>Algo deu errado!</h2>
-      <button onClick={reset}>Tentar novamente</button>
-    </div>
-  );
+}
+
+export default function GlobalError({ error, reset }: ErrorProps) {
+  useEffect(() => {
+    reportError(error, { source: 'GlobalError', digest: error.digest });
+  }, [error]);
+
+  // ...tela com "Tentar novamente" (reset) e link para a home
 }
 ```
 
 ### Organização de Imports
 
 ```typescript
-// Ordem recomendada de imports:
+// Sugestão de ordem (nenhum lint confere, e o código atual nem sempre segue):
 
 // 1. Imports do React
 import { useState, useEffect, useCallback } from 'react';
@@ -1169,15 +1312,15 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 
 // 3. Imports de entidades
-import { useAuth } from '@/app/_entities/auth/use-auth';
-import { AuthRequest } from '@/app/_entities/auth/model';
+import { useSession, AuthRequest } from '@/app/_entities/auth';
 
 // 4. Imports de widgets
-import { PageHeader } from '@/app/_widgets/page-header/page-header';
+import { PageHeader } from '@/app/_widgets/page-header';
 
 // 5. Imports de componentes compartilhados
-import Button from '@/app/_components/ui/button';
-import Input from '@/app/_components/ui/input';
+import { Button } from '@/app/_components/ui/button';
+import { Field, FieldError } from '@/app/_components/ui/field';
+import { Input } from '@/app/_components/ui/input';
 
 // 6. Imports de utilitários
 import { cn } from '@/app/_lib/utils';
@@ -1193,6 +1336,7 @@ import { useLogin } from '../_hooks/use-login';
 ```bash
 # Desenvolvimento
 pnpm dev              # Inicia servidor de desenvolvimento com Turbopack
+pnpm dev:local        # Igual, mas usa a API local na porta 8080
 
 # Build e Produção
 pnpm build            # Build de produção
@@ -1200,6 +1344,7 @@ pnpm start            # Inicia servidor de produção
 
 # Qualidade de Código
 pnpm lint             # Executa ESLint
+pnpm validate:architecture  # Valida as convenções de arquitetura
 
 # Testes
 pnpm test             # Executa todos os testes
@@ -1216,26 +1361,26 @@ pnpm test:coverage    # Executa testes com relatório de cobertura
 1. Criar pasta em `app/[nome-feature]/`
 2. Adicionar `page.tsx` para a rota
 3. Criar subpastas privadas conforme necessário:
-   - `_components/` - Componentes específicos
-   - `_hooks/` - Hooks específicos
-   - `_config/` - Schemas e configurações
+   - `_components/`: componentes específicos
+   - `_hooks/`: hooks específicos
+   - `_config/`: schemas e configurações
 
 ### Criando uma Nova Entidade
 
 1. Criar pasta em `app/_entities/[nome-entidade]/`
 2. Adicionar arquivos:
-   - `model.ts` - Interfaces e tipos
-   - `queries.ts` - Operações de leitura (se aplicável)
-   - `mutations.ts` - Operações de escrita (se aplicável)
-   - `query-keys.ts` - Chaves do React Query (se aplicável)
+   - `model.ts`: interfaces e tipos
+   - `queries.ts`: opções de leitura do TanStack Query, `queryOptions` e `infiniteQueryOptions` (se aplicável)
+   - `mutations.ts`: operações de escrita (se aplicável)
+   - `query-keys.ts`: chaves do React Query (se aplicável)
+   - `index.ts`: exporta o que as outras camadas usam
 
 ### Criando um Novo Componente Compartilhado
 
-1. Criar arquivo em `app/_components/ui/[nome-componente].tsx`
-2. Usar `forwardRef` se o componente aceitar refs
-3. Definir `displayName` para debugging
-4. Criar arquivo de teste `[nome-componente].test.tsx`
+1. Se o shadcn/ui tiver o componente, adicionar com `pnpm exec shadcn add <nome>` e seguir os cuidados do [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) (seção shadcn/ui).
+2. Se não tiver, criar `app/_components/ui/[nome-componente].tsx` como função que recebe `React.ComponentProps<'elemento'>` (no React 19, o `ref` chega como prop, sem `forwardRef`) e junta classes com `cn()` de `@/app/_lib/utils`.
+3. Criar o teste `[nome-componente].test.tsx` ao lado.
 
 ---
 
-*Este documento deve ser atualizado conforme o projeto evolui. Última atualização: Dezembro 2024*
+*Este documento deve ser atualizado no mesmo PR que muda a arquitetura.*

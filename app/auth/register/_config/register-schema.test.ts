@@ -1,4 +1,4 @@
-import { registerSchema } from './register-schema';
+import { formatPhoneNumber, registerSchema } from './register-schema';
 
 describe('registerSchema', () => {
   const validData = {
@@ -44,42 +44,23 @@ describe('registerSchema', () => {
   });
 
   describe('phoneNumber validation', () => {
-    it('accepts 4-digit phone number', () => {
-      expectValidationSuccess({ phoneNumber: '1234' });
+    it.each([
+      ['(81) 1234-5678', '8112345678'],
+      ['(81) 91234-5678', '81912345678'],
+    ])('accepts the masked phone %s and outputs only digits', (masked, digits) => {
+      const result = registerSchema.safeParse({ ...validData, phoneNumber: masked });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.phoneNumber).toBe(digits);
+      }
     });
 
-    it('accepts 20-digit phone number', () => {
-      expectValidationSuccess({ phoneNumber: '12345678901234567890' });
-    });
-
-    it('rejects phone number with less than 4 digits', () => {
-      expectValidationError(
-        { phoneNumber: '123' },
-        'phoneNumber',
-        'O telefone deve ter pelo menos 4 dígitos'
-      );
-    });
-
-    it('rejects phone number with more than 20 digits', () => {
-      expectValidationError(
-        { phoneNumber: '123456789012345678901' },
-        'phoneNumber',
-        'O telefone deve ter no máximo 20 dígitos'
-      );
-    });
-
-    it('rejects phone number with non-numeric characters', () => {
-      expectValidationError(
-        { phoneNumber: '1199-9999-999' },
-        'phoneNumber',
-        'O telefone deve conter apenas números'
-      );
-    });
-
-    it('rejects phone number with letters', () => {
-      const result = registerSchema.safeParse({ ...validData, phoneNumber: '11999abc999' });
-      expect(result.success).toBe(false);
-    });
+    it.each(['(81) 1234-567', '(81) 91234-56789', '', '(08) 19123-4567'])(
+      'rejects %p, which does not have 10 or 11 digits',
+      (phoneNumber) => {
+        expectValidationError({ phoneNumber }, 'phoneNumber', 'Digite o telefone com DDD');
+      }
+    );
   });
 
   describe('password validation', () => {
@@ -126,5 +107,35 @@ describe('registerSchema', () => {
         'Você deve aceitar os termos de uso'
       );
     });
+  });
+});
+
+describe('formatPhoneNumber', () => {
+  it.each([
+    ['', ''],
+    ['8', '(8'],
+    ['81', '(81'],
+    ['819', '(81) 9'],
+    ['819123', '(81) 9123'],
+    ['8191234', '(81) 9123-4'],
+    ['8112345678', '(81) 1234-5678'],
+    ['81912345678', '(81) 91234-5678'],
+    ['819123456789', '(81) 91234-5678'],
+    ['81a9b1234-5678', '(81) 91234-5678'],
+  ])('formats %p as %p', (value, expected) => {
+    expect(formatPhoneNumber(value)).toBe(expected);
+  });
+
+  it('never ends with a separator, so backspace can remove every digit', () => {
+    expect(formatPhoneNumber('(81) ')).toBe('(81');
+    expect(formatPhoneNumber('(81) 9123-')).toBe('(81) 9123');
+  });
+
+  it('drops the country code of an autofilled +55 number', () => {
+    expect(formatPhoneNumber('+55 81 91234-5678')).toBe('(81) 91234-5678');
+  });
+
+  it('keeps area code 55 when there is no leading +', () => {
+    expect(formatPhoneNumber('(55) 91234-56781')).toBe('(55) 91234-5678');
   });
 });

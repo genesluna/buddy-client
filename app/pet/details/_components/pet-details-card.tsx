@@ -1,14 +1,9 @@
-import {
-  CalendarBlankIcon,
-  MapPinIcon,
-  PawPrintIcon,
-} from '@phosphor-icons/react/dist/ssr';
+import { CalendarBlankIcon, MapPinIcon } from '@phosphor-icons/react/dist/ssr';
 import { birthDateToHumanReadableAge } from '@/app/_lib/utils';
-import Button from '@/app/_components/ui/button';
 import Scale from '@/app/_assets/scale.svg';
 import { Pet } from '@/app/_entities/pet/model';
 import Image from 'next/image';
-import Link from 'next/link';
+import AdoptionButton from './adoption-button';
 
 interface PetDetailsCardProps {
   pet: Pet;
@@ -17,18 +12,18 @@ interface PetDetailsCardProps {
 export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
   return (
     <div className='min-h-[480px] w-full rounded-[1.875rem] bg-white px-10 py-7.5 xl:-mt-17.25'>
-      <h1 className='text-accent text-lg font-semibold md:text-xl lg:text-2xl'>
+      <h1 className='text-brand-600 text-lg font-semibold md:text-xl lg:text-2xl'>
         {pet?.name}
       </h1>
       <div>
         <div className='mt-10 flex items-center gap-1'>
-          <CalendarBlankIcon size={18} className='text-accent' weight='bold' />
+          <CalendarBlankIcon size={18} className='text-brand-600' weight='bold' />
           <span className='text-content-300 ms-2'>
             {birthDateToHumanReadableAge(pet.birthDate)}
           </span>
         </div>
         <div className='mt-5 flex items-center gap-1'>
-          <MapPinIcon size={18} className='text-accent' weight='bold' />
+          <MapPinIcon size={18} className='text-brand-600' weight='bold' />
           <span className='text-content-300 ms-2'>{pet.location}</span>
         </div>
         <div className='mt-5 flex items-center gap-1'>
@@ -37,22 +32,13 @@ export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
             width={18}
             height={18}
             alt='scale icon'
-            className='text-accent'
+            className='text-brand-600'
           />
           <span className='text-content-300 ms-2'>{pet.weight} kg</span>
         </div>
         <p className='text-content-300 mt-7'>{pet.description}</p>
         <div className='flex items-center justify-center'>
-          <Link
-            href={`/pet/adoption?id=${pet.id}&name=${pet.name}&gender=${pet.gender}`}
-          >
-            <Button
-              aria-label='Solicitar adoção'
-              label='Solicitar adoção'
-              className='mt-7 w-72'
-              icon={<PawPrintIcon size={24} />}
-            />
-          </Link>
+          <AdoptionButton petId={pet.id} />
         </div>
       </div>
     </div>

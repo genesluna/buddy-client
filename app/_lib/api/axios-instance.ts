@@ -33,13 +33,14 @@ export const refreshApi = axios.create(baseAxiosConfig);
  * Module-level state for token refresh coordination.
  * This module should only be used client-side to avoid state leakage between SSR requests.
  */
-let isRefreshing = false;
+let refreshInFlight: Promise<unknown> | null = null;
+let sessionTransitions = 0;
 let failedQueue: Array<{
-  resolve: (value?: unknown) => void;
+  resolve: () => void;
   reject: (reason?: unknown) => void;
 }> = [];
 
-function processQueue(error: Error | null) {
+function processQueue(error: unknown) {
   failedQueue.forEach((promise) => {
     if (error) {
       promise.reject(error);
@@ -48,6 +49,34 @@ function processQueue(error: Error | null) {
     }
   });
   failedQueue = [];
+}
+
+function waitForRefresh(): Promise<void> {
+  if (!refreshInFlight) {
+    return Promise.resolve();
+  }
+  return refreshInFlight.then(
+    () => undefined,
+    () => undefined
+  );
+}
+
+export async function runSessionTransition<T>(run: () => Promise<T>): Promise<T> {
+  sessionTransitions += 1;
+  try {
+    await waitForRefresh();
+    return await run();
+  } finally {
+    sessionTransitions -= 1;
+  }
+}
+
+const NO_REFRESH_PATHS = ['/auth/login', '/auth/refresh'];
+
+// Not a logout: a failed refresh keeps the cookies, and another tab may have renewed them.
+function refreshRejectedSession(error: unknown): boolean {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status === 401 || status === 403;
 }
 
 api.interceptors.response.use(
@@ -61,37 +90,45 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({
-            resolve: () => resolve(api(originalRequest)),
-            reject,
-          });
-        });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        await refreshApi.post('/auth/refresh');
-        processQueue(null);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError as Error);
-
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('auth:logout'));
-        }
-
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+    if (
+      error.response?.status !== 401 ||
+      originalRequest._retry ||
+      NO_REFRESH_PATHS.includes(originalRequest.url ?? '')
+    ) {
+      return Promise.reject(error);
     }
 
-    return Promise.reject(error);
+    originalRequest._retry = true;
+
+    if (refreshInFlight) {
+      return new Promise((resolve, reject) => {
+        failedQueue.push({
+          resolve: () => resolve(api(originalRequest)),
+          reject,
+        });
+      });
+    }
+
+    // A refresh started by another request during a login or logout can answer after it and set its cookies again.
+    if (sessionTransitions > 0 && originalRequest.url !== '/auth/logout') {
+      return Promise.reject(error);
+    }
+
+    refreshInFlight = refreshApi.post('/auth/refresh');
+
+    try {
+      await refreshInFlight;
+    } catch (refreshError) {
+      if (!refreshRejectedSession(refreshError)) {
+        processQueue(refreshError);
+        return Promise.reject(refreshError);
+      }
+    } finally {
+      refreshInFlight = null;
+    }
+
+    processQueue(null);
+    return api(originalRequest);
   }
 );
 

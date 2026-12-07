@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { CheckCircle, XCircle, SignIn } from '@phosphor-icons/react';
-import Button from '@/app/_components/ui/button';
+import { ArrowClockwise, SignIn } from '@phosphor-icons/react';
+import { Button } from '@/app/_components/ui/button';
 import { useConfirmEmail } from '../_hooks/use-confirm-email';
 import { AxiosError } from 'axios';
 
@@ -24,6 +24,7 @@ export default function VerifyEmailContent() {
 
   const [status, setStatus] = useState<VerificationStatus>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [canRetry, setCanRetry] = useState(false);
 
   const { mutate: confirmEmail } = useConfirmEmail({
     onSuccess: () => {
@@ -31,16 +32,16 @@ export default function VerifyEmailContent() {
     },
     onError: (error) => {
       setStatus('error');
-      if (error instanceof AxiosError) {
-        if (error.response?.status === 400) {
-          setErrorMessage('Token inválido ou expirado.');
-        } else if (error.response?.status === 404) {
-          setErrorMessage('Verificação não encontrada.');
-        } else {
-          setErrorMessage('Erro ao verificar email. Tente novamente.');
-        }
+      const response = error instanceof AxiosError ? error.response : undefined;
+      if (response?.status === 400 || response?.status === 404) {
+        setErrorMessage('Link inválido ou expirado.');
+      } else if (response?.status === 429) {
+        setErrorMessage('Muitas tentativas. Aguarde antes de tentar novamente.');
       } else {
-        setErrorMessage('Erro ao verificar email. Tente novamente.');
+        setErrorMessage('Não foi possível verificar o email.');
+        // The API spends the token before anything else can fail, so a retry after any
+        // server response would always get 404.
+        setCanRetry(!response);
       }
     },
   });
@@ -66,17 +67,24 @@ export default function VerifyEmailContent() {
     confirmEmail({ token });
   }, [token, confirmEmail]);
 
+  function handleRetry() {
+    if (!token) return;
+    setCanRetry(false);
+    setStatus('loading');
+    confirmEmail({ token });
+  }
+
   return (
-    <div className='flex w-full max-w-[467px] flex-col items-center text-center'>
+    <div className='flex w-full max-w-[467px] flex-col items-center text-center lg:items-start lg:text-left'>
       {status === 'loading' && (
         <>
           <div
-            className='mb-6 h-16 w-16 animate-spin rounded-full border-4 border-solid border-accent border-e-transparent'
+            className='mb-6 h-16 w-16 animate-spin rounded-full border-4 border-solid border-brand-600 border-e-transparent'
             role='status'
           >
             <span className='sr-only'>Verificando...</span>
           </div>
-          <h1 className='text-2xl font-bold text-accent sm:text-3xl'>
+          <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Verificando seu email...
           </h1>
           <p className='mt-2 text-content-300'>
@@ -87,8 +95,7 @@ export default function VerifyEmailContent() {
 
       {status === 'success' && (
         <>
-          <CheckCircle size={64} className='mb-6 text-success' weight='fill' />
-          <h1 className='text-2xl font-bold text-accent sm:text-3xl'>
+          <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Email verificado!
           </h1>
           <p className='mt-2 text-content-300'>
@@ -97,29 +104,37 @@ export default function VerifyEmailContent() {
           <Button
             type='button'
             aria-label='Ir para login'
-            label='Ir para login'
             className='mt-8 w-full lg:w-72'
-            icon={<SignIn size={28} />}
-            onClick={() => router.push('/auth/login')}
-          />
+            onClick={() => router.replace('/auth/login')}
+          >
+            <SignIn size={28} />
+            Ir para login
+          </Button>
         </>
       )}
 
       {status === 'error' && (
         <>
-          <XCircle size={64} className='mb-6 text-error' weight='fill' />
-          <h1 className='text-2xl font-bold text-accent sm:text-3xl'>
+          <h1 className='text-2xl font-bold text-brand-600 sm:text-3xl'>
             Erro na verificação
           </h1>
           <p className='mt-2 text-content-300'>{errorMessage}</p>
+          {canRetry && (
+            <Button type='button' className='mt-8 w-full lg:w-72' onClick={handleRetry}>
+              <ArrowClockwise size={28} />
+              Tentar novamente
+            </Button>
+          )}
           <Button
             type='button'
             aria-label='Ir para login'
-            label='Ir para login'
-            className='mt-8 w-full lg:w-72'
-            icon={<SignIn size={28} />}
-            onClick={() => router.push('/auth/login')}
-          />
+            className={canRetry ? 'mt-4 w-full lg:w-72' : 'mt-8 w-full lg:w-72'}
+            variant={canRetry ? 'outline' : 'default'}
+            onClick={() => router.replace('/auth/login')}
+          >
+            <SignIn size={28} />
+            Ir para login
+          </Button>
         </>
       )}
     </div>

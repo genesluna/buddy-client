@@ -5,21 +5,20 @@ import Link from 'next/link';
 
 export default function PageFooter() {
   return (
-    <footer className='flex h-56 w-full flex-col items-center justify-center rounded-t-4xl bg-accent'>
+    <footer className='flex h-56 w-full flex-col items-center justify-center rounded-t-4xl bg-brand-600'>
       <Link href='/' aria-label='Home'>
         <Image
           src={HorizontalLogo}
           alt='Logo'
           width={147}
           height={56}
-          priority
         />
       </Link>
 
       <SocialIcons />
 
       <p className='mt-6 text-sm text-white'>
-        © 2024. Todos os direitos reservados.
+        © {new Date().getFullYear()}. Todos os direitos reservados.
       </p>
     </footer>
   );

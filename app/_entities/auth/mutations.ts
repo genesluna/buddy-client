@@ -1,11 +1,13 @@
-import api from '@/app/_lib/api/axios-instance';
+import api, { runSessionTransition } from '@/app/_lib/api/axios-instance';
 import { AuthRequest, AuthResponse } from './model';
 
 export async function login(credentials: AuthRequest): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>('/auth/login', credentials);
+  const response = await runSessionTransition(() =>
+    api.post<AuthResponse>('/auth/login', credentials)
+  );
   return response.data;
 }
 
 export async function logout(): Promise<void> {
-  await api.post('/auth/logout');
+  await runSessionTransition(() => api.post('/auth/logout'));
 }

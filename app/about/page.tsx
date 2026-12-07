@@ -10,8 +10,8 @@ export default function About() {
   return (
     <VerticalLayout>
       <div className='pb-8'>
-        <section className='h-50 mt-[-4.3125rem] flex flex-col items-start rounded-[1.875rem] bg-white px-[2.5rem] py-[1.875rem]'>
-          <h1 className='text-2xl font-semibold text-accent md:text-3xl lg:text-4xl'>
+        <section className='min-h-50 mt-[-2.25rem] md:mt-[-4.3125rem] flex flex-col items-start rounded-[1.875rem] bg-white px-[2.5rem] py-[1.875rem]'>
+          <h1 className='text-2xl font-semibold text-brand-600 md:text-3xl lg:text-4xl'>
             Sobre nós
           </h1>
           <p className='mt-4 text-content-300'>
@@ -19,15 +19,15 @@ export default function About() {
             nenhuma outra. Ajudamos a salvar milhares de vidas todos os meses,
             olhando para o panorama geral, alterando o status quo e encontrando
             soluções tecnológicas inovadoras para os maiores desafios
-            enfrentados por animais de estimação resgatados na Brasil.
+            enfrentados por animais de estimação resgatados no Brasil.
           </p>
         </section>
         <section className='mt-10 lg:mt-20'>
-          <h2 className='px-[2.5rem] text-xl font-semibold text-accent md:text-2xl lg:text-3xl'>
+          <h2 className='px-[2.5rem] text-xl font-semibold text-brand-600 md:text-2xl lg:text-3xl'>
             Nossa visão e missão
           </h2>
           <div className='mt-8 rounded-4xl bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40 lg:mt-14'>
-            <h3 className='text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+            <h3 className='text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Usar a tecnologia para impulsionar a mudança social.
             </h3>
             <p className='mt-4 text-content-300'>
@@ -36,7 +36,7 @@ export default function About() {
               resolver os grandes problemas e desafios que os animais de
               estimação resgatados enfrentam no Brasil.
             </p>
-            <h3 className='mt-14 text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+            <h3 className='mt-14 text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Criar uma cultura positiva e progressiva de resgate.
             </h3>
             <p className='mt-4 text-content-300'>
@@ -45,7 +45,7 @@ export default function About() {
               nutrindo uma cultura positiva e progressiva de resgate.
             </p>
 
-            <h3 className='mt-14 text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+            <h3 className='mt-14 text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Impulsionar a defesa de direitos por meio da ação.
             </h3>
             <p className='mt-4 text-content-300'>
@@ -53,7 +53,7 @@ export default function About() {
               criamos e oferecemos, defendemos ativamente o resgate de animais
               de estimação.
             </p>
-            <h3 className='mt-14 text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+            <h3 className='mt-14 text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Unir-nos para salvar vidas.
             </h3>
             <p className='mt-4 text-content-300'>
@@ -66,11 +66,11 @@ export default function About() {
           </div>
         </section>
         <section className='my-10 lg:mt-20'>
-          <h2 className='px-[2.5rem] text-xl font-semibold text-accent md:text-2xl lg:text-3xl'>
+          <h2 className='px-[2.5rem] text-xl font-semibold text-brand-600 md:text-2xl lg:text-3xl'>
             Perguntas frequentes
           </h2>
-          <div className='mt-8 flex flex-col items-start justify-center rounded-4xl border border-accent bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40 lg:mt-14'>
-            <h3 className='text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+          <div className='mt-8 flex flex-col items-start justify-center rounded-4xl border border-brand-600 bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40 lg:mt-14'>
+            <h3 className='text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Com que frequência o site é atualizado?
             </h3>
             <p className='mt-4 text-content-300'>
@@ -79,8 +79,8 @@ export default function About() {
               os abrigos fazem suas alterações.
             </p>
           </div>
-          <div className='mt-10 flex flex-col items-start justify-center rounded-4xl border border-accent bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40'>
-            <h3 className='text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+          <div className='mt-10 flex flex-col items-start justify-center rounded-4xl border border-brand-600 bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40'>
+            <h3 className='text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Existe algum custo?
             </h3>
             <p className='mt-4 text-content-300'>
@@ -88,8 +88,8 @@ export default function About() {
               participarem.
             </p>
           </div>
-          <div className='mt-10 flex flex-col items-start justify-center rounded-4xl border border-accent bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40'>
-            <h3 className='text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+          <div className='mt-10 flex flex-col items-start justify-center rounded-4xl border border-brand-600 bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40'>
+            <h3 className='text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Como posso saber o status da minha adoção?
             </h3>
             <p className='mt-4 text-content-300'>
@@ -98,8 +98,8 @@ export default function About() {
               em processamento, se foi reservado ou se foi adotado.
             </p>
           </div>
-          <div className='mt-10 flex flex-col items-start justify-center rounded-4xl border border-accent bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40'>
-            <h3 className='text-lg font-semibold text-accent md:text-xl lg:text-2xl'>
+          <div className='mt-10 flex flex-col items-start justify-center rounded-4xl border border-brand-600 bg-white/20 px-[2.5rem] py-[1.875rem] backdrop-blur-sm transition duration-300 hover:bg-white/40'>
+            <h3 className='text-lg font-semibold text-brand-600 md:text-xl lg:text-2xl'>
               Como posso fazer uma doação?
             </h3>
             <p className='mt-4 text-content-300'>

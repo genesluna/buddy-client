@@ -13,7 +13,7 @@ describe('error-reporting', () => {
 
   describe('in development mode', () => {
     beforeEach(() => {
-      process.env.NODE_ENV = 'development';
+      jest.replaceProperty(process.env, 'NODE_ENV', 'development');
     });
 
     it('logs error to console with source and message', async () => {
@@ -48,7 +48,7 @@ describe('error-reporting', () => {
 
   describe('in production mode', () => {
     beforeEach(() => {
-      process.env.NODE_ENV = 'production';
+      jest.replaceProperty(process.env, 'NODE_ENV', 'production');
     });
 
     it('does not log to console in production', async () => {
@@ -76,7 +76,7 @@ describe('error-reporting', () => {
 
   describe('in test mode', () => {
     beforeEach(() => {
-      process.env.NODE_ENV = 'test';
+      jest.replaceProperty(process.env, 'NODE_ENV', 'test');
     });
 
     it('does not log to console in test mode', async () => {

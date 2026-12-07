@@ -1,0 +1,45 @@
+{
+  "branches": ["main"],
+  "tagFormat": "v${version}",
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          { "breaking": true, "release": "minor" },
+          { "type": "revert", "release": "patch" }
+        ]
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits",
+        "presetConfig": {
+          "types": [
+            { "type": "feat", "section": "Funcionalidades" },
+            { "type": "fix", "section": "Correções" },
+            { "type": "perf", "section": "Desempenho" },
+            { "type": "revert", "section": "Reversões" },
+            { "type": "refactor", "section": "Refatoração", "hidden": true },
+            { "type": "docs", "section": "Documentação", "hidden": true },
+            { "type": "style", "section": "Estilo", "hidden": true },
+            { "type": "test", "section": "Testes", "hidden": true },
+            { "type": "build", "section": "Build", "hidden": true },
+            { "type": "ci", "section": "CI", "hidden": true },
+            { "type": "chore", "section": "Manutenção", "hidden": true }
+          ]
+        }
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "successCommentCondition": false,
+        "failCommentCondition": false,
+        "releasedLabels": false
+      }
+    ]
+  ]
+}

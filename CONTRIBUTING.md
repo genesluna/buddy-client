@@ -1,6 +1,6 @@
 ## Guia Completo para Contribuidores
 
-Caso você esteja lendo esta versão do README, você está pegando o projeto em um estágio extremamente inicial, mas empolgante, pois há várias coisas a serem definidas. Então, caso queira contribuir, utilize as issues para entender quais pontos ainda não foram resolvidos, conversar conosco e contribuir.
+O projeto ainda está em construção, e há várias coisas a definir. Caso queira contribuir, use as issues para ver o que está em aberto e conversar com a gente.
 
 Contribuições são bem-vindas! Siga os passos abaixo para contribuir:
 
@@ -56,20 +56,61 @@ Contribuições são bem-vindas! Siga os passos abaixo para contribuir:
    - Clique na aba "Pull requests".
    - Clique no botão "New pull request".
    - Selecione sua branch como branch de origem e a branch `develop` como branch de destino.
-   - Adicione um título e uma descrição detalhada da sua contribuição.
+   - Adicione um título no padrão da seção [Título da pull request](#título-da-pull-request) e uma descrição detalhada da sua contribuição.
    - Clique no botão "Create pull request".
+
+#### Design antes do código
+
+O projeto usa o [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model) (EGM), um plugin para assistentes de IA (Claude Code, Codex e outros). Antes de mudar código, escreva o design da mudança em `docs/designs/<parte-do-app>.md` (regra de nome e índice em [`docs/designs/README.md`](docs/designs/README.md)) e coloque esse arquivo na mesma pull request do código. O design é revisado junto com o código.
+
+- Funcionalidade grande (rota ou fluxo novo, ou mudança em mais de uma pasta de feature): `/egm:egm-brainstorm`, `/egm:egm-draft` e `/egm:egm-review`. A revisão completa roda 10 ou mais agentes, por isso fica só para esses casos.
+- Qualquer outra mudança de código (funcionalidade pequena, correção, refatoração): `/egm:egm-lite`.
+- Só documentação, dependências, CI ou configuração: não precisa de design.
+
+No fim da pull request, depois de todas as revisões e antes do push, rode `/egm:egm-drift-report` sobre o design e os `README.md` das pastas que a mudança tocou. Ele vem por último porque uma revisão pode mudar o código, e aí o drift fica velho. Se o documento estiver errado, corrija o documento. Se o código estiver errado, corrija o código ou registre no `KNOWN-ISSUES.md`.
+
+Os problemas que o código tem hoje ficam no [KNOWN-ISSUES.md](KNOWN-ISSUES.md), por pasta. Se a sua mudança corrige um, apague a linha dele; se achou um novo, inclua. Falha de segurança não entra lá: use um aviso privado de segurança do GitHub.
+
+Cada pasta com código tem um `README.md` com a interface, as regras que não podem quebrar e os efeitos colaterais dela. Se a sua mudança altera uma dessas coisas, atualize o README da pasta.
+
+#### Título da pull request
+
+O título segue o padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/): `tipo: descrição` ou `tipo(escopo): descrição`. Exemplos:
+
+```text
+feat: adiciona o filtro por cidade
+fix(auth): corrige o redirecionamento depois do login
+docs: atualiza o guia de contribuição
+```
+
+O check "Conventional PR title" barra a pull request para a `develop` com título fora desse padrão. Isso importa porque o título vira a mensagem do commit na `develop`, e é ele que decide a próxima versão do app:
+
+| Tipo no título | Nova versão |
+| --- | --- |
+| `fix:`, `perf:` ou `revert:` | patch (0.2.0 → 0.2.1) |
+| `feat:` | minor (0.2.0 → 0.3.0) |
+| `!` depois do tipo (`feat!:`) ou `BREAKING CHANGE` na descrição | minor enquanto o app estiver na versão 0.x, major a partir da 1.0.0 |
+| `refactor:`, `docs:`, `style:`, `test:`, `build:`, `ci:` ou `chore:` | nenhuma (o deploy acontece mesmo assim) |
+
+Quando há vários PRs desde a última versão, vale o maior: um único `feat:` no meio de vários `fix:` gera uma minor.
 
 #### Revise e finalize o merge
 
 - Aguarde a revisão da sua pull request por outros colaboradores.
 - Responda a comentários e faça as alterações solicitadas.
-- Quando sua pull request for aprovada, você poderá fazer o merge na branch `develop`.
+- Quando sua pull request for aprovada, alguém com acesso ao repositório faz o merge na branch `develop`.
 
-### Opções de merge:
+### Opções de merge
 
-- **Squash and merge:** Combina todas as alterações da sua branch em um único commit antes de mesclar na branch `develop`. Utilize este método para merge de pull requests em branches de desenvolvimento (feature e fix).
+As regras do GitHub só aceitam um método de merge em cada branch:
 
-Escolha a opção de merge de acordo com as diretrizes do projeto.
+- **`develop`: só squash and merge.** Todas as alterações da branch viram um único commit, com o título e a descrição da pull request. Por isso as mensagens dos commits da sua branch podem ser livres: o que conta é o título da pull request.
+- **`main`: só merge commit.** A pull request "Deploy: Dev to Main" (da `develop` para a `main`) entra como merge commit, nunca como squash. O squash esconderia todos os títulos atrás de "Deploy: Dev to Main", e a versão automática não veria nenhuma mudança.
+- **Hotfix para a `main`:** também entra como merge commit, então cada mensagem de commit da branch `hotfix/*` precisa seguir o padrão do título (`fix: ...`). Nenhum check confere essas mensagens: revise antes do merge.
+
+### Versões e releases
+
+A cada push na `main`, o GitHub Actions cria sozinho a tag `vX.Y.Z` e uma release no GitHub, com as notas em português, quando algum título desde a última versão gera versão (ver a tabela acima). A versão sai dos títulos das pull requests que entraram na `develop` desde a última versão. Ninguém precisa criar tag nem mudar a versão à mão.
 
 ## Boas Práticas de Contribuição
 
@@ -77,8 +118,8 @@ Escolha a opção de merge de acordo com as diretrizes do projeto.
 - Teste seu código antes de enviar uma pull request.
 - Respeite o código de conduta do projeto.
 - Participe das discussões e revisões de código.
-- Exclua a branch feature ou fix após o merge na develop.
-- Não exclua a branch develop após o merge na main.
+- O GitHub apaga sozinho a branch feature ou fix depois do merge (opção "Automatically delete head branches"). Para recuperar uma, use o botão "Restore branch" na pull request.
+- A develop e a main não somem no merge: os rulesets delas proíbem apagar a branch.
 
 ## Recursos Adicionais
 

@@ -1,17 +1,23 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Without this, Tailwind 4 maps dark: to the OS setting, and shadcn components ship dark: classes. */
+@custom-variant dark (&:is(.dark *));
 
 @theme {
   /* Font Family */
   --font-sans: ui-sans-serif, system-ui, sans-serif;
 
-  /* Custom Colors from theme-colors.ts */
   --color-transparent: transparent;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-primary: #EEF7FF;
-  --color-secondary: #7AB2B2;
-  --color-terciary: #CDE8E5;
-  --color-accent: #4D869C;
+
+  /* Brand colors. Not primary/secondary/accent: shadcn/ui owns those names. */
+  --color-brand-50: #EEF7FF;
+  --color-brand-200: #CDE8E5;
+  --color-brand-400: #7AB2B2;
+  --color-brand-600: #4D869C;
 
   /* Content colors */
   --color-content-100: #ffffff;
@@ -40,6 +46,49 @@
   --foreground-rgb: 0, 0, 0;
   --background-start-rgb: 238, 247, 255;
   --background-end-rgb: 210, 234, 255;
+
+  --background: var(--color-content-100);
+  --foreground: var(--color-content-400);
+  --card: var(--color-content-100);
+  --card-foreground: var(--color-content-400);
+  --popover: var(--color-content-100);
+  --popover-foreground: var(--color-content-400);
+  --primary: var(--color-brand-600);
+  --primary-foreground: var(--color-white);
+  --secondary: var(--color-brand-200);
+  --secondary-foreground: var(--color-content-400);
+  --muted: var(--color-content-600);
+  --muted-foreground: var(--color-content-200);
+  --accent: var(--color-brand-50);
+  --accent-foreground: var(--color-content-400);
+  --destructive: var(--color-error);
+  --border: var(--color-brand-200);
+  --input: var(--color-brand-200);
+  --ring: var(--color-brand-400);
+}
+
+/* shadcn's init also adds a base layer (border and outline colors on every element, body
+   background) and its own radius scale. Both are left out on purpose: they repaint the
+   app's existing borders, background gradient and rounded corners. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 ::-webkit-scrollbar {
@@ -69,4 +118,9 @@ body {
     transparent,
     rgb(var(--background-end-rgb))
   ) rgb(var(--background-start-rgb));
+}
+
+/* Radix scroll lock adds margin-right to body; with w-full the page shifts sideways. */
+body[data-scroll-locked] {
+  width: auto;
 }

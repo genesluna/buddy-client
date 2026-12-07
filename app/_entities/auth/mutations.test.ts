@@ -5,11 +5,28 @@ jest.mock('../../_lib/api/axios-instance', () => {
   return {
     __esModule: true,
     default: axios.create(),
+    runSessionTransition: jest.fn((run: () => Promise<unknown>) => run()),
   };
 });
 
-import api from '../../_lib/api/axios-instance';
+import api, { runSessionTransition } from '../../_lib/api/axios-instance';
 import { login, logout } from './mutations';
+
+const mockRunSessionTransition = runSessionTransition as jest.MockedFunction<
+  typeof runSessionTransition
+>;
+
+function holdRefresh() {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  mockRunSessionTransition.mockImplementationOnce(async (run) => {
+    await released;
+    return run();
+  });
+  return () => release();
+}
 
 describe('auth mutations', () => {
   let mockApi: MockAdapter;
@@ -39,6 +56,20 @@ describe('auth mutations', () => {
       });
     });
 
+    it('waits for an in-flight refresh before posting', async () => {
+      mockApi.onPost('/auth/login').reply(200, { profiles: [] });
+      const release = holdRefresh();
+
+      const pending = login({ email: 'test@test.com', password: 'password123' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockApi.history.post).toHaveLength(0);
+
+      release();
+      await pending;
+      expect(mockApi.history.post).toHaveLength(1);
+      expect(mockApi.history.post[0].url).toBe('/auth/login');
+    });
+
     it('throws error on failed login', async () => {
       mockApi.onPost('/auth/login').reply(401, { message: 'Invalid credentials' });
 
@@ -54,6 +85,20 @@ describe('auth mutations', () => {
 
       await logout();
 
+      expect(mockApi.history.post[0].url).toBe('/auth/logout');
+    });
+
+    it('waits for an in-flight refresh before posting', async () => {
+      mockApi.onPost('/auth/logout').reply(204);
+      const release = holdRefresh();
+
+      const pending = logout();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockApi.history.post).toHaveLength(0);
+
+      release();
+      await pending;
+      expect(mockApi.history.post).toHaveLength(1);
       expect(mockApi.history.post[0].url).toBe('/auth/logout');
     });
 

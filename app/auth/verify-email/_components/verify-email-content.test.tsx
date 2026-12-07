@@ -7,12 +7,12 @@ import { AxiosError } from 'axios';
 
 jest.mock('../../../_entities/account/mutations');
 
-const mockPush = jest.fn();
+const mockReplace = jest.fn();
 const mockGet = jest.fn();
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
-    push: mockPush,
+    replace: mockReplace,
   }),
   useSearchParams: () => ({
     get: mockGet,
@@ -87,35 +87,71 @@ describe('VerifyEmailContent', () => {
     });
   });
 
-  it('shows error state on invalid token (400)', async () => {
+  function rejectWith(status: number) {
+    const axiosError = new AxiosError('Request failed');
+    axiosError.response = { status } as AxiosError['response'];
+    return axiosError;
+  }
+
+  it.each([400, 404])('shows "Link inválido ou expirado." on a %i, without retry', async (status) => {
     mockGet.mockReturnValue('expired-token');
-    const axiosError = new AxiosError('Bad Request');
-    axiosError.response = { status: 400 } as AxiosError['response'];
-    mockAccountMutations.confirmEmailVerification.mockRejectedValue(axiosError);
+    mockAccountMutations.confirmEmailVerification.mockRejectedValue(rejectWith(status));
 
     render(<VerifyEmailContent />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      expect(screen.getByText('Erro na verificação')).toBeInTheDocument();
-      expect(screen.getByText('Token inválido ou expirado.')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Link inválido ou expirado.')).toBeInTheDocument();
+    expect(screen.getByText('Erro na verificação')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
   });
 
-  it('shows error state on verification not found (404)', async () => {
-    mockGet.mockReturnValue('unknown-token');
-    const axiosError = new AxiosError('Not Found');
-    axiosError.response = { status: 404 } as AxiosError['response'];
-    mockAccountMutations.confirmEmailVerification.mockRejectedValue(axiosError);
+  it('shows the rate limit message on a 429, without retry', async () => {
+    mockGet.mockReturnValue('valid-token-123');
+    mockAccountMutations.confirmEmailVerification.mockRejectedValue(rejectWith(429));
 
     render(<VerifyEmailContent />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      expect(screen.getByText('Erro na verificação')).toBeInTheDocument();
-      expect(screen.getByText('Verificação não encontrada.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Muitas tentativas. Aguarde antes de tentar novamente.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
+  });
+
+  it.each([500, 403])(
+    'shows the generic error on a %i without retry, because the token is already spent',
+    async (status) => {
+      mockGet.mockReturnValue('valid-token-123');
+      mockAccountMutations.confirmEmailVerification.mockRejectedValue(rejectWith(status));
+
+      render(<VerifyEmailContent />, { wrapper: createWrapper() });
+
+      expect(await screen.findByText('Não foi possível verificar o email.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ['a network error', new AxiosError('Network Error')],
+    ['a timeout', new AxiosError('timeout of 30000ms exceeded', 'ECONNABORTED')],
+  ])('offers "Tentar novamente" on %s and verifies when the retry succeeds', async (_, error) => {
+    mockGet.mockReturnValue('valid-token-123');
+    mockAccountMutations.confirmEmailVerification
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce(undefined);
+    const user = userEvent.setup();
+
+    render(<VerifyEmailContent />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText('Não foi possível verificar o email.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await screen.findByText('Email verificado!')).toBeInTheDocument();
+    expect(mockAccountMutations.confirmEmailVerification).toHaveBeenCalledTimes(2);
+    expect(mockAccountMutations.confirmEmailVerification.mock.calls[1][0]).toEqual({
+      token: 'valid-token-123',
     });
   });
 
-  it('navigates to login when clicking button after success', async () => {
+  it('replaces the page with login when clicking the button after success', async () => {
     mockGet.mockReturnValue('valid-token-123');
     mockAccountMutations.confirmEmailVerification.mockResolvedValue(undefined);
 
@@ -129,10 +165,10 @@ describe('VerifyEmailContent', () => {
     const loginButton = screen.getByRole('button', { name: 'Ir para login' });
     await user.click(loginButton);
 
-    expect(mockPush).toHaveBeenCalledWith('/auth/login');
+    expect(mockReplace).toHaveBeenCalledWith('/auth/login');
   });
 
-  it('navigates to login when clicking button after error', async () => {
+  it('replaces the page with login when clicking the button after error', async () => {
     mockGet.mockReturnValue(null);
 
     const user = userEvent.setup();
@@ -145,7 +181,7 @@ describe('VerifyEmailContent', () => {
     const loginButton = screen.getByRole('button', { name: 'Ir para login' });
     await user.click(loginButton);
 
-    expect(mockPush).toHaveBeenCalledWith('/auth/login');
+    expect(mockReplace).toHaveBeenCalledWith('/auth/login');
   });
 
   it('calls confirmEmailVerification with correct token', async () => {
