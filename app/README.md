@@ -6,10 +6,10 @@ Raiz do App Router do Next.js. Aqui ficam o layout de todas as páginas, a pági
 
 ## Interface
 
-- `RootLayout`: `<html lang='pt-br'>`, fonte Poppins em `--font-sans`, `ReactQueryProvider` por fora do `AuthProvider`, `Toaster` do Sonner e `SpeedInsights`. Não carrega o rastreador de `public/scripts` (desligado desde o PR 8; ver [public/scripts/README.md](../public/scripts/README.md)). [layout.tsx:RootLayout]
+- `RootLayout`: `<html lang='pt-br'>`, fonte Poppins em `--font-sans`, `ReactQueryProvider` com as páginas, o `Toaster` do Sonner e o `SpeedInsights` dentro dele. Não carrega o rastreador de `public/scripts` (desligado desde o PR 8; ver [public/scripts/README.md](../public/scripts/README.md)). [layout.tsx:RootLayout]
 - `metadata` (título "Buddy" e descrição "Aplicativo de adoção de animais de estimação.") e `viewport`. [layout.tsx:metadata] [layout.tsx:viewport]
 - `HomePage` (rota `/`): lê os filtros da URL com `pickPetFilters` e mostra `PetListFilter` e `PetsList` dentro do `VerticalLayout`. [page.tsx:HomePage]
-- `GlobalError`: tela de erro com "Tentar novamente" (`reset`), link para a home e "Código do erro: <digest>" quando o erro tem `digest`. Apesar do nome, é o `error.tsx` do segmento raiz, não um `global-error.tsx`: aparece dentro do `RootLayout` e não pega erros do próprio `layout.tsx` nem do `ReactQueryProvider` e do `AuthProvider`. O projeto não tem `app/global-error.tsx`. [error.tsx:GlobalError] [layout.tsx:RootLayout]
+- `GlobalError`: tela de erro com "Tentar novamente" (`reset`), link para a home e "Código do erro: <digest>" quando o erro tem `digest`. Apesar do nome, é o `error.tsx` do segmento raiz, não um `global-error.tsx`: aparece dentro do `RootLayout` e não pega erros do próprio `layout.tsx` nem do `ReactQueryProvider`. O projeto não tem `app/global-error.tsx`. [error.tsx:GlobalError] [layout.tsx:RootLayout]
 - `NotFound`: tela 404 com link para a home. [not-found.tsx:NotFound]
 - `favicon.ico` e `apple-icon.png`: ícones da aba e do atalho da Apple, que o Next.js publica pela convenção de nomes de arquivo. [favicon.ico] [apple-icon.png]
 - Subpastas:
@@ -27,7 +27,6 @@ Raiz do App Router do Next.js. Aqui ficam o layout de todas as páginas, a pági
 
 ## Invariantes
 
-- O `ReactQueryProvider` fica por fora do `AuthProvider`, porque o `AuthProvider` limpa o cache de queries no logout. [layout.tsx:RootLayout] [_entities/auth/auth-context.tsx:clearAuthState]
 - A página inicial só repassa à lista e ao filtro os 4 filtros conhecidos. [page.tsx:HomePage] [_lib/utils.ts:pickPetFilters]
 - `GlobalError` é `'use client'` e manda o erro para o `reportError` num `useEffect` que depende de `error`: uma vez por objeto de erro em produção, duas em desenvolvimento por causa do Strict Mode do React. [error.tsx:GlobalError]
 

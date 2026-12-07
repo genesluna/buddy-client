@@ -11,20 +11,14 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 - Na lista do `Select`, com o mouse parado numa opção e as setas do teclado levando o destaque para outra, as duas ficam azuis: o `hover:` segue o mouse e o `data-highlighted:` segue o teclado `[select.tsx:SelectItem]`.
 
-## `app/_entities/auth`
-
-- O tipo `ProfileType` é `'SHELTER' | 'ADOPTER' | 'ADMIN'`, mas a API usa `USER`, `SHELTER` e `ADMIN` (`ProfileTypeEnum` do buddy-api). Um perfil `USER` reprova no `isProfileResponse` ao recarregar a página: o dado salvo é apagado e a pessoa perde o login. [model.ts:ProfileType] [user-storage.ts:isProfileResponse]
-- A API manda `description: null` no perfil, e `isProfileResponse` exige texto: ao recarregar a página, o dado salvo é apagado e a pessoa perde o login. A correção prevista é ler a sessão do servidor (rota `GET /v1/auth/me`, ainda não existe no back-end). [user-storage.ts:isProfileResponse]
-- Se o navegador bloqueia o `localStorage` (`SecurityError`), o `catch` de `getStoredUser` chama `localStorage.removeItem` de novo, sem proteção. Esse segundo erro escapa, e o efeito do `AuthProvider` só tem `try/finally`, então o erro cai na tela de erro padrão do Next (o `AuthProvider` fica acima do `app/error.tsx`, e não há `app/global-error.tsx`). [user-storage.ts:getStoredUser] [auth-context.tsx:AuthProvider]
-
 ## `app/_lib`
 
 - `reportError` só faz algo com `NODE_ENV === 'development'`. Fora disso não envia nem registra nada: ainda não há serviço de erros ligado. [error-reporting.ts:reportError]
 
 ## `app/_lib/api`
 
-- O interceptor não separa as rotas de login: uma senha errada em `POST /auth/login` (401) dispara `POST /auth/refresh`, que falha sem cookie, dispara `auth:logout` e devolve o erro do refresh, não o do login. O formulário mostra a mensagem certa só porque o refresh também responde 401. O mesmo acontece em `POST /auth/logout` com a sessão vencida. [axios-instance.ts:api.interceptors.response]
-- As requisições que esperam na fila durante um refresh são repetidas sem `_retry`. Se uma delas receber 401 de novo, começa outro refresh. [axios-instance.ts:api.interceptors.response]
+- Duas abas com o cookie de acesso vencido podem renovar a sessão ao mesmo tempo. A API troca o refresh token a cada uso, então uma aba recebe 401 no refresh. Se a resposta da outra aba (com os cookies novos) ainda não chegou ao navegador, a repetição do pedido sai com os cookies velhos e também recebe 401. Quando esse pedido é o `/me`, a cópia `buddy_session` é apagada com a sessão ainda válida, e a próxima carga mostra a pessoa deslogada até um novo login. A janela é de milissegundos. [axios-instance.ts:api.interceptors.response] [../../_entities/auth/queries.ts:fetchMe]
+
 
 ## `app/_widgets/page-footer`
 
@@ -71,14 +65,11 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - A pré-carga das fotos (`priority` nos cards com índice menor que `pageLimit / 2`) usa o `pageLimit` lido uma vez ao montar. Se a janela muda de largura depois, a pré-carga continua a da largura antiga: ao ampliar de 1024 para 1440 px, a terceira foto da primeira linha fica `lazy`; ao reduzir, ela fica com `priority` na segunda linha. [pets-list.tsx:PetsList].
 - Uma foto do card que falhou fica com a foto padrão até sair da tela e voltar, ou recarregar a página, mesmo que a falha tenha sido uma queda curta da internet. Na foto padrão, o `alt` continua "Foto de <nome>". [pet-list-card.tsx:PetListCard].
 
-## `app/pet/adoption`
-
-- A página não busca o pet: o nome do título e o `id` do formulário vêm da URL sem conferir se o pet existe [page.tsx:AdoptionPage].
-
 ## `app/pet/adoption/_components`
 
-- `handleAdoption` está vazio (TODO). Enviar o formulário válido não faz nada [pet-adoption-form.tsx:handleAdoption].
-- O botão recebe `isLoading={formState.isLoading}`. No React Hook Form, `isLoading` só fica `true` enquanto `defaultValues` assíncronos carregam, não durante o envio (o sinal do envio é `isSubmitting`). O botão nunca mostra carregamento [pet-adoption-form.tsx:PetAdoptionForm].
+- Sem internet, a página de adoção mostra o esqueleto para sempre, sem mensagem e sem "Tentar novamente": as consultas do pet e do `/me` ficam pausadas em `pending`, e a sessão continua `unknown`. [adoption-gate.tsx:AdoptionGate] [../_config/adoption-state.ts:resolveAdoptionState]
+- No erro da sessão, "Tentar novamente" mostra o esqueleto só durante uma ida e volta do `/me` (o `/me` não repete sozinho, `retry: false`). Se o `/me` falha rápido, o mesmo erro volta em menos de meio segundo, e parece que o botão não fez nada. [adoption-gate.tsx:AdoptionGate] [../../../_entities/auth/queries.ts:authQueries]
+- Depois de "Tentar novamente", o botão sai da tela (o esqueleto entra no lugar) e o foco do teclado cai no `body`. Quando o aviso volta, o Tab recomeça pela seta de voltar. [adoption-gate.tsx:RetryError]
 
 ## `app/pet/details/_components`
 

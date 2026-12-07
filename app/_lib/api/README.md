@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-A instância do axios que as entidades usam para falar com a API, com o refresh de sessão no 401. Hoje `account` e `auth` usam esta instância; `pet` usa o `axios` padrão.
+A instância do axios que as entidades usam para falar com a API, com o refresh de sessão no 401. Hoje `account`, `auth`, `pet` e `terms` usam esta instância.
 
 ## Interface
 
@@ -13,8 +13,11 @@ A instância do axios que as entidades usam para falar com a API, com o refresh 
 
 - `getApiUrl` roda na importação do módulo e lança erro se `NEXT_PUBLIC_API_URL` estiver vazia. Por isso o Jest precisa da variável no comando. [axios-instance.ts:getApiUrl]
 - `next.config.mjs` troca `NEXT_PUBLIC_API_URL` por `/backend` em todos os bundles (do navegador e do servidor) quando ela é uma URL `http(s)`, e reescreve `/backend/*` para a API. A `baseURL` é então relativa, e código de servidor não alcança a API por ela. [axios-instance.ts:getApiUrl]
-- Num 401, a requisição é marcada com `_retry`, o interceptor chama `POST /auth/refresh` por `refreshApi` e repete a requisição original. Uma requisição que já tem `_retry` não tenta de novo. [axios-instance.ts:api.interceptors.response]
-- Enquanto um refresh está em andamento (`isRefreshing`), outros 401 entram em `failedQueue` e são repetidos ou rejeitados juntos quando o refresh termina. [axios-instance.ts:processQueue]
+- Num 401, a requisição é marcada com `_retry`, o interceptor chama `POST /auth/refresh` por `refreshApi` e repete a requisição original uma vez. Uma requisição que já tem `_retry` não tenta de novo. [axios-instance.ts:api.interceptors.response]
+- Um 401 de `/auth/login` (senha errada) ou de `/auth/refresh` volta sem refresh. O `/auth/logout` passa pelo refresh, porque responde 401 quando o cookie de acesso venceu. [axios-instance.ts:NO_REFRESH_PATHS]
+- Refresh com 401 ou 403: a requisição original (e as da fila) é repetida uma vez, e volta o resultado ou o erro dessa repetição. Uma falha do refresh não apaga os cookies, e outra aba pode já ter renovado a sessão. [axios-instance.ts:refreshRejectedSession]
+- Refresh com outro erro (429, erro do servidor, sem rede): volta o erro do refresh, e as requisições da fila são rejeitadas com ele. Nada encerra a sessão aqui: quem encerra é o `/me` e o logout, na entidade `auth`. [axios-instance.ts:api.interceptors.response]
+- Enquanto um refresh está em andamento (`isRefreshing`), outros 401 entram em `failedQueue`, já marcados com `_retry`, e são repetidos ou rejeitados juntos quando o refresh termina. [axios-instance.ts:processQueue]
 - O refresh vai por `refreshApi` para que um 401 do próprio `/auth/refresh` não dispare outro refresh em laço. Não troque por `api`. [axios-instance.ts:refreshApi]
 - `isRefreshing` e `failedQueue` são estado do módulo, compartilhado por todas as chamadas. O módulo é para uso no navegador. [axios-instance.ts:isRefreshing]
 - Erro sem `config` e erro que não é 401 voltam sem mudança. [axios-instance.ts:api.interceptors.response]
@@ -22,7 +25,6 @@ A instância do axios que as entidades usam para falar com a API, com o refresh 
 ## Efeitos colaterais
 
 - Rede: `POST /auth/refresh` quando uma chamada recebe 401, e a repetição da chamada original. [axios-instance.ts:api.interceptors.response]
-- Se o refresh falha, dispara `new CustomEvent('auth:logout')` na `window`. O `AuthProvider` de `app/_entities/auth` escuta esse evento e limpa a sessão local. [axios-instance.ts:api.interceptors.response]
 
 ## Verificação
 

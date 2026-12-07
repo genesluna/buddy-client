@@ -50,12 +50,14 @@ app/
 │   │   └── mutations.ts    # registerAccount, requestEmailVerification, confirmEmailVerification, requestPasswordReset, resetPassword
 │   ├── auth/
 │   │   ├── index.ts
-│   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType
+│   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout
-│   │   ├── auth-context.tsx
-│   │   ├── use-auth.ts
+│   │   ├── queries.ts      # authQueries (me: GET /auth/me)
+│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS
+│   │   ├── session-copy.ts # cópia do /me no localStorage (buddy_session), nunca token
+│   │   ├── use-session.ts  # useSession
 │   │   ├── use-logout.ts
-│   │   └── user-storage.ts
+│   │   └── profiles.ts     # isShelterOnly
 │   ├── pet/
 │   │   ├── model.ts        # Pet, PetImage, PetPage, PetInfiniteResponse
 │   │   ├── queries.ts      # petQueries (list, detail)
@@ -107,6 +109,7 @@ app/
 │   │   └── react-query-provider.tsx
 │   ├── error-reporting.ts
 │   ├── image-hosts.json        # Hosts das fotos: lidos pelo next.config.mjs e pela isValidImageUrl()
+│   ├── safe-redirect.ts        # safeRedirectPath(): destino seguro depois do login
 │   └── utils.ts                # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(),
 │                               # buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 │
@@ -120,7 +123,7 @@ app/
     │   ├── _components/    # Componentes específicos da feature
     │   ├── _config/        # Configurações da feature
     │   ├── details/        # Página de detalhes do pet
-    │   └── adoption/       # Formulário de adoção
+    │   └── adoption/       # Página de adoção (aviso conforme a conta; com _components/ e _config/)
     ├── auth/
     │   ├── login/
     │   │   ├── _components/
@@ -204,7 +207,7 @@ import BackButton from '@/app/_components/ui/back-button';
 
 // Feature routes importando de qualquer camada
 // Arquivo: app/auth/login/_hooks/use-login.ts
-import { login, AuthRequest, useAuth } from '@/app/_entities/auth';
+import { login, AuthRequest, authQueries } from '@/app/_entities/auth';
 
 // Arquivo: app/auth/login/_components/login-form.tsx
 import { Button } from '@/app/_components/ui/button';
@@ -226,12 +229,12 @@ import { useLogin } from '../_hooks/use-login';
 import { Pet } from '@/app/_entities/pet/model'; // ERRO!
 
 // _entities/ NÃO pode importar de _widgets/
-// Arquivo: app/_entities/auth/auth-context.tsx
+// Arquivo: app/_entities/auth/use-session.ts
 import { PageHeader } from '@/app/_widgets/page-header'; // ERRO!
 
 // _components/ NÃO pode importar de _entities/
 // Arquivo: app/_components/ui/button.tsx
-import { useAuth } from '@/app/_entities/auth'; // ERRO!
+import { useSession } from '@/app/_entities/auth'; // ERRO!
 
 // Uma feature NÃO pode importar de outra feature
 // Arquivo: app/pet/_components/pet-list-card.tsx
@@ -247,14 +250,13 @@ import { useLogin } from '@/app/auth/login/_hooks/use-login'; // ERRO!
 | Tipo | Padrão | Extensão | Exemplo |
 |------|--------|----------|---------|
 | Componentes | kebab-case | `.tsx` | `login-form.tsx`, `pet-details-card.tsx` |
-| Hooks | use-[nome] | `.ts` | `use-login.ts`, `use-auth.ts` |
+| Hooks | use-[nome] | `.ts` | `use-login.ts`, `use-session.ts` |
 | Modelos | model | `.ts` | `model.ts` |
 | Mutations | mutations | `.ts` | `mutations.ts` |
 | Queries | queries | `.ts` | `queries.ts` |
 | Query Keys | query-keys | `.ts` | `query-keys.ts` |
 | Schemas | [nome]-schema | `.ts` | `register-schema.ts` |
 | Config/Options | [nome]-options | `.ts` | `filter-options.ts` |
-| Context | [nome]-context | `.tsx` | `auth-context.tsx` |
 | Barril de exportação | index | `.ts` | `index.ts` |
 | Testes | [arquivo].test | `.ts` ou `.tsx` | `login-form.test.tsx` |
 | Páginas Next.js | page | `.tsx` | `page.tsx` |
@@ -307,7 +309,7 @@ export interface AuthResponse {
 
 export interface ProfileResponse {
   name: string;
-  description: string;
+  description: string | null;
   profileType: ProfileType;
 }
 
@@ -327,7 +329,7 @@ interface PetDetailsCardProps {
 // =====================================================
 // Types: PascalCase
 // =====================================================
-export type ProfileType = 'SHELTER' | 'ADOPTER' | 'ADMIN';
+export type ProfileType = 'USER' | 'SHELTER';
 
 
 // =====================================================
@@ -375,7 +377,7 @@ export { Button, buttonVariants };
 // =====================================================
 // Hooks: camelCase com prefixo 'use', named export
 // =====================================================
-export function useAuth() { ... }
+export function useSession(): Session { ... }
 export function useLogin(options?: UseLoginOptions) { ... }
 
 
@@ -541,7 +543,7 @@ import { Input } from '@/app/_components/ui/input';
 import { useLogin } from '../_hooks/use-login';
 
 const loginSchema = z.object({
-  email: z.string().email('Insira um email válido'),
+  email: z.string().trim().toLowerCase().email('Insira um email válido'),
   password: z
     .string()
     .min(6, 'A senha deve ter pelo menos 6 caracteres')
@@ -550,7 +552,11 @@ const loginSchema = z.object({
 
 type LoginData = z.infer<typeof loginSchema>;
 
-export default function LoginForm() {
+interface LoginFormProps {
+  redirectTo?: string;
+}
+
+export default function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const router = useRouter();
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -565,10 +571,12 @@ export default function LoginForm() {
 
   // Fixed Portuguese messages per HTTP status: never show the backend's text.
   const { mutate: loginMutate, isPending } = useLogin({
-    onSuccess: () => router.push('/'),
+    onSuccess: () => router.replace(redirectTo),
     onError: (error) => {
       if (error instanceof AxiosError && error.response?.status === 401) {
         setApiError('Email ou senha inválidos');
+      } else if (error instanceof AxiosError && error.response?.status === 403) {
+        setApiError('Esta conta não está ativa.');
       } else if (error instanceof AxiosError && error.response?.status === 429) {
         setApiError('Muitas tentativas. Aguarde antes de tentar novamente.');
       } else {
@@ -627,8 +635,8 @@ export default function LoginForm() {
 'use client';
 
 import { useRef, useEffect } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { login, AuthRequest, useAuth } from '@/app/_entities/auth';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { login, AuthRequest, authQueries, AUTH_QUERY_KEYS } from '@/app/_entities/auth';
 
 interface UseLoginOptions {
   onSuccess?: () => void;
@@ -636,10 +644,8 @@ interface UseLoginOptions {
 }
 
 export function useLogin(options?: UseLoginOptions) {
-  const { setAuthUser } = useAuth();
+  const queryClient = useQueryClient();
 
-  // Use ref to avoid stale closures in mutation callbacks
-  // Dependencies use individual properties to avoid re-runs when inline objects are passed
   const optionsRef = useRef(options);
   useEffect(() => {
     optionsRef.current = options;
@@ -647,9 +653,19 @@ export function useLogin(options?: UseLoginOptions) {
   }, [options?.onSuccess, options?.onError]);
 
   return useMutation({
-    mutationFn: (credentials: AuthRequest) => login(credentials),
-    onSuccess: (data) => {
-      setAuthUser(data);
+    mutationFn: async (credentials: AuthRequest) => {
+      await login(credentials);
+      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.me() });
+      let account;
+      try {
+        account = await queryClient.fetchQuery({ ...authQueries.me(), staleTime: 0 });
+      } catch {
+        throw new SessionNotConfirmedError();
+      }
+      if (!account) throw new SessionNotConfirmedError();
+      return account;
+    },
+    onSuccess: () => {
       optionsRef.current?.onSuccess?.();
     },
     onError: (error: Error) => {
@@ -728,8 +744,6 @@ export const PET_QUERY_KEYS = {
   details: () => [...PET_QUERY_KEYS.all, 'detail'] as const,
   detail: (id: string) => [...PET_QUERY_KEYS.all, 'detail', id] as const,
 } as const;
-
-export const PET_PUBLIC_QUERY_KEYS = PET_QUERY_KEYS.all;
 ```
 
 #### Queries (Operações de Leitura)
@@ -875,7 +889,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { AuthProvider } from '@/app/_entities/auth';
 import LoginForm from './login-form';
 
 jest.mock('../_hooks/use-login', () => ({
@@ -887,7 +900,7 @@ jest.mock('../_hooks/use-login', () => ({
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
 }));
 
 describe('LoginForm', () => {
@@ -901,9 +914,7 @@ describe('LoginForm', () => {
 
     return function Wrapper({ children }: { children: React.ReactNode }) {
       return (
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>{children}</AuthProvider>
-        </QueryClientProvider>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       );
     };
   }
@@ -963,14 +974,15 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 
-import * as authMutations from '@/app/_entities/auth/mutations';
+import * as authMutations from '../../../_entities/auth/mutations';
 import { useLogin } from './use-login';
 
-jest.mock('@/app/_entities/auth/mutations');
-jest.mock('@/app/_entities/auth/use-auth', () => ({
-  useAuth: () => ({
-    setAuthUser: jest.fn(),
-  }),
+const mockFetchMe = jest.fn();
+
+// jest.mock does not resolve the @/ alias here: use the relative path.
+jest.mock('../../../_entities/auth/mutations');
+jest.mock('../../../_entities/auth/queries', () => ({
+  authQueries: { me: () => ({ queryKey: ['auth', 'me'], queryFn: () => mockFetchMe() }) },
 }));
 
 const mockAuthMutations = authMutations as jest.Mocked<typeof authMutations>;
@@ -997,11 +1009,9 @@ describe('useLogin', () => {
     jest.clearAllMocks();
   });
 
-  it('calls login mutation and sets auth state on success', async () => {
-    const authResponse = {
-      profiles: [{ name: 'Test', description: 'desc', profileType: 'SHELTER' }],
-    };
-    mockAuthMutations.login.mockResolvedValue(authResponse);
+  it('fetches /me after the login and only then calls onSuccess', async () => {
+    mockAuthMutations.login.mockResolvedValue({ profiles: [] });
+    mockFetchMe.mockResolvedValue({ accountId: 'a1', email: 'test@test.com', isVerified: true, profiles: [] });
 
     const onSuccess = jest.fn();
     const { result } = renderHook(() => useLogin({ onSuccess }), {
@@ -1014,6 +1024,7 @@ describe('useLogin', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
+    expect(mockFetchMe).toHaveBeenCalledTimes(1);
     expect(onSuccess).toHaveBeenCalled();
   });
 
@@ -1277,7 +1288,7 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 
 // 3. Imports de entidades
-import { useAuth, AuthRequest } from '@/app/_entities/auth';
+import { useSession, AuthRequest } from '@/app/_entities/auth';
 
 // 4. Imports de widgets
 import { PageHeader } from '@/app/_widgets/page-header';

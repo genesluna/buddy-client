@@ -61,7 +61,7 @@ Contribuições são bem-vindas! Siga os passos abaixo para contribuir:
 
 #### Design antes do código
 
-O projeto usa o [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model) (EGM), um plugin para assistentes de IA (Claude Code, Codex e outros). Antes de mudar código, escreva o design da mudança em `docs/designs/<assunto>.md` e coloque esse arquivo na mesma pull request do código. O design é revisado junto com o código.
+O projeto usa o [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model) (EGM), um plugin para assistentes de IA (Claude Code, Codex e outros). Antes de mudar código, escreva o design da mudança em `docs/designs/<parte-do-app>.md` (regra de nome e índice em [`docs/designs/README.md`](docs/designs/README.md)) e coloque esse arquivo na mesma pull request do código. O design é revisado junto com o código.
 
 - Funcionalidade grande (rota ou fluxo novo, ou mudança em mais de uma pasta de feature): `/egm:egm-brainstorm`, `/egm:egm-draft` e `/egm:egm-review`. A revisão completa roda 10 ou mais agentes, por isso fica só para esses casos.
 - Qualquer outra mudança de código (funcionalidade pequena, correção, refatoração): `/egm:egm-lite`.

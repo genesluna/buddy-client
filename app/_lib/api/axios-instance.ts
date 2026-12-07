@@ -35,11 +35,11 @@ export const refreshApi = axios.create(baseAxiosConfig);
  */
 let isRefreshing = false;
 let failedQueue: Array<{
-  resolve: (value?: unknown) => void;
+  resolve: () => void;
   reject: (reason?: unknown) => void;
 }> = [];
 
-function processQueue(error: Error | null) {
+function processQueue(error: unknown) {
   failedQueue.forEach((promise) => {
     if (error) {
       promise.reject(error);
@@ -48,6 +48,14 @@ function processQueue(error: Error | null) {
     }
   });
   failedQueue = [];
+}
+
+const NO_REFRESH_PATHS = ['/auth/login', '/auth/refresh'];
+
+// Not a logout: a failed refresh keeps the cookies, and another tab may have renewed them.
+function refreshRejectedSession(error: unknown): boolean {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status === 401 || status === 403;
 }
 
 api.interceptors.response.use(
@@ -61,37 +69,40 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({
-            resolve: () => resolve(api(originalRequest)),
-            reject,
-          });
-        });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        await refreshApi.post('/auth/refresh');
-        processQueue(null);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError as Error);
-
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('auth:logout'));
-        }
-
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+    if (
+      error.response?.status !== 401 ||
+      originalRequest._retry ||
+      NO_REFRESH_PATHS.includes(originalRequest.url ?? '')
+    ) {
+      return Promise.reject(error);
     }
 
-    return Promise.reject(error);
+    originalRequest._retry = true;
+
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        failedQueue.push({
+          resolve: () => resolve(api(originalRequest)),
+          reject,
+        });
+      });
+    }
+
+    isRefreshing = true;
+
+    try {
+      await refreshApi.post('/auth/refresh');
+    } catch (refreshError) {
+      if (!refreshRejectedSession(refreshError)) {
+        processQueue(refreshError);
+        return Promise.reject(refreshError);
+      }
+    } finally {
+      isRefreshing = false;
+    }
+
+    processQueue(null);
+    return api(originalRequest);
   }
 );
 

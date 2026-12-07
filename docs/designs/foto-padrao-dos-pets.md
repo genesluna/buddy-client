@@ -4,7 +4,7 @@ Branch `fix/foto-quebrada`, a partir da `develop` em `d1d504c`.
 
 **Base da revisão:** commit `d1d504c`, árvore limpa antes da primeira edição.
 
-Objetivo: nenhuma foto de pet ou de abrigo quebra a tela ou põe erro no console quando falta, quando o link não é do Cloudinary ou quando o arquivo não carrega. Design final em `docs/designs/foto-quebrada.md`.
+Objetivo: nenhuma foto de pet ou de abrigo quebra a tela ou põe erro no console quando falta, quando o link não é do Cloudinary ou quando o arquivo não carrega. Design final em `docs/designs/foto-padrao-dos-pets.md`.
 
 Decisões do dono (2026-12-05): a imagem padrão do pet é [app/_assets/noimg.webp](../../app/_assets/noimg.webp); o abrigo continua com o círculo e o ícone `HouseLine` do PR 4c; os hosts aceitos não mudam (nada de `hostname: '**'`), e o `next.config.mjs` passa a ler a lista de [app/_lib/image-hosts.json](../../app/_lib/image-hosts.json) (decisão de 2026-12-05, ver "Lista única de hosts"); fica na API v1.
 
@@ -38,7 +38,7 @@ Decisões do dono (2026-12-05): a imagem padrão do pet é [app/_assets/noimg.we
   - Rodar `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test` só em `app/_lib` e `app/pet`, mais `pnpm typecheck`, `pnpm lint`, `pnpm validate:architecture` e `pnpm build` (numa cópia em `scratchpad`, porque o `pnpm dev:local` do dono usa a `.next`).
 - [x] [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md): apagar as 4 linhas resolvidas: `Pet.avatar` tipado como `string`, `alt` `'pet photo'`, galeria com `useState` sem `'use client'` e miniaturas sem teclado.
 - [x] READMEs: [app/_lib/README.md](../../app/_lib/README.md) (nova `isValidImageUrl` e a lista única de hosts); [app/_entities/pet/README.md](../../app/_entities/pet/README.md) (`avatar` e `imageUrl` podem ser `null`); [app/pet/_components/README.md](../../app/pet/_components/README.md) (foto padrão do card); [app/pet/details/_components/README.md](../../app/pet/details/_components/README.md) (`PetDetailsImgageGallery`, `PetDetailsShelterCard` e as invariantes da galeria: miniaturas como botões, troca pelo clique e não mais pelo `alt`, foto padrão na galeria, abrigo com link ruim ou foto que não carrega). [ARCHITECTURE.md](../../ARCHITECTURE.md) mostra `pet-list-card.tsx` e o `Pet` como exemplo: atualizados com o código novo.
-- [x] Design final: copiar este checklist para `docs/designs/foto-quebrada.md` no fim (links ajustados para `../../`).
+- [x] Design final: copiar este checklist para `docs/designs/foto-padrao-dos-pets.md` no fim (links ajustados para `../../`).
 
 ## Resultado do código
 

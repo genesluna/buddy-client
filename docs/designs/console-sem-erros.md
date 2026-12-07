@@ -1,12 +1,12 @@
 # Checklist: console limpo (PR 4c)
 
-> Atualização do PR 8: o rastreador foi desligado em todo ambiente, e o `app/layout.tsx` não lê mais o `VERCEL_ENV`. O que este design diz sobre carregar o rastreador só em produção não vale mais; ver [cadastro-termos.md](./cadastro-termos.md).
+> Atualização do PR 8: o rastreador foi desligado em todo ambiente, e o `app/layout.tsx` não lê mais o `VERCEL_ENV`. O que este design diz sobre carregar o rastreador só em produção não vale mais; ver [cadastro-e-termos-de-uso.md](./cadastro-e-termos-de-uso.md).
 
 Branch `fix/console-limpo`, a partir da `develop` em `1e2c3bd`.
 
 **Base da revisão:** commit `1e2c3bd`, árvore limpa antes da primeira edição.
 
-Objetivo: nenhum erro ou aviso no console do navegador nas telas do app, venha de onde vier (regra do dono). Design final em `docs/designs/console-limpo.md`.
+Objetivo: nenhum erro ou aviso no console do navegador nas telas do app, venha de onde vier (regra do dono). Design final em `docs/designs/console-sem-erros.md`.
 
 ## Medido antes (2026-12-05, `pnpm dev:local`, API local, Chromium)
 
@@ -48,7 +48,7 @@ Objetivo: nenhum erro ou aviso no console do navegador nas telas do app, venha d
 
 ## Revisão do código (Goldfish)
 
-- Rodada 1: 3 achados P2, todos de docs, corrigidos: exemplo de `pet-list-card.tsx` no `ARCHITECTURE.md` com a prop `priority`; `public/README.md` com o rastreador só em produção; este design copiado para `docs/designs/console-limpo.md`. O código bateu com todas as tarefas, e cada teste novo falha se a correção for desfeita.
+- Rodada 1: 3 achados P2, todos de docs, corrigidos: exemplo de `pet-list-card.tsx` no `ARCHITECTURE.md` com a prop `priority`; `public/README.md` com o rastreador só em produção; este design copiado para `docs/designs/console-sem-erros.md`. O código bateu com todas as tarefas, e cada teste novo falha se a correção for desfeita.
 
 ## `/code-review high`
 

@@ -16,7 +16,7 @@ Componentes da página de detalhes do pet (`/pet/details`). `PetDetails` busca o
 ## Invariantes
 
 - Uma URL da galeria é boa quando passa em `isValidImageUrl` e ainda não deu erro ao carregar. Miniatura sem URL boa mostra `noimg.webp` (sem o otimizador, `unoptimized`, para aparecer mesmo quando `/_next/image` falha), sem botão (fica fora do Tab). A imagem principal é a miniatura escolhida, se ela ainda está entre as miniaturas e é boa; senão, a primeira boa; sem nenhuma, `noimg.webp`, também com `unoptimized`. Um erro marca a URL, então a mesma URL some de todos os lugares da galeria. A miniatura da imagem principal tem `aria-pressed='true'` [pet-details-image-gallery.tsx:PetDetailsImgageGallery].
-- O botão "Solicitar adoção" leva para `/pet/adoption` com `id`, `name` e `gender` na query. A página de adoção depende desses três parâmetros [pet-details-card.tsx:PetDetailsCard].
+- O link "Solicitar adoção" leva para `/pet/adoption` só com o `id` na query. A página de adoção busca o pet por ele [pet-details-card.tsx:PetDetailsCard].
 
 ## Efeitos colaterais
 
@@ -26,6 +26,6 @@ Componentes da página de detalhes do pet (`/pet/details`). `PetDetails` busca o
 
 ## Verificação
 
-Testes em `pet-details.test.tsx` (pet encontrado, recarga que falha, erro com "Tentar novamente" e id sem pet), `pet-details-image-gallery.test.tsx` (miniaturas como botões, troca pelo clique e pelo teclado, foto padrão e erros de carga) e `pet-details-shelter-card.test.tsx` (abrigo com e sem foto, link de outro host e erro de carga).
+Testes em `pet-details.test.tsx` (pet encontrado, link de adoção só com o `id`, recarga que falha, erro com "Tentar novamente" e id sem pet), `pet-details-image-gallery.test.tsx` (miniaturas como botões, troca pelo clique e pelo teclado, foto padrão e erros de carga) e `pet-details-shelter-card.test.tsx` (abrigo com e sem foto, link de outro host e erro de carga).
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/pet/details/_components`

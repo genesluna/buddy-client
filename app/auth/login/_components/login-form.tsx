@@ -21,7 +21,7 @@ import { useState } from 'react';
 import { AxiosError } from 'axios';
 
 const loginSchema = z.object({
-  email: string().email('Insira um email válido'),
+  email: string().trim().toLowerCase().email('Insira um email válido'),
   password: string()
     .min(6, 'A senha deve ter pelo menos 6 caracteres')
     .max(16, 'A senha deve ter no máximo 16 caracteres'),
@@ -29,18 +29,24 @@ const loginSchema = z.object({
 
 type LoginData = z.infer<typeof loginSchema>;
 
-export default function LoginForm() {
+interface LoginFormProps {
+  redirectTo?: string;
+}
+
+export default function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const router = useRouter();
   const [apiError, setApiError] = useState<string | null>(null);
 
   const { mutate: loginMutate, isPending } = useLogin({
     onSuccess: () => {
-      router.push('/');
+      router.replace(redirectTo);
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
         if (error.response?.status === 401) {
           setApiError('Email ou senha inválidos');
+        } else if (error.response?.status === 403) {
+          setApiError('Esta conta não está ativa.');
         } else if (error.response?.status === 429) {
           setApiError('Muitas tentativas. Aguarde antes de tentar novamente.');
         } else {
@@ -92,6 +98,9 @@ export default function LoginForm() {
             placeholder='Email'
             type='email'
             autoComplete='email'
+            autoCapitalize='none'
+            autoCorrect='off'
+            spellCheck={false}
             disabled={isPending}
             {...emailRegister}
             onChange={(e) => {
@@ -157,7 +166,6 @@ export default function LoginForm() {
         </Button>
       </div>
       <Button
-        aria-label='Registrar novo abrigo'
         type='button'
         className='mb-10 w-full lg:mb-auto xl:w-72'
         disabled={isPending}
@@ -168,7 +176,7 @@ export default function LoginForm() {
         }}
         variant='outline'
       >
-        Registrar novo abrigo
+        Criar conta
       </Button>
     </form>
   );

@@ -3,14 +3,21 @@ export interface AuthRequest {
   password: string;
 }
 
-export type ProfileType = 'SHELTER' | 'ADOPTER' | 'ADMIN';
+export type ProfileType = 'USER' | 'SHELTER';
 
 export interface ProfileResponse {
   name: string;
-  description: string;
+  description: string | null;
   profileType: ProfileType;
 }
 
 export interface AuthResponse {
+  profiles: ProfileResponse[];
+}
+
+export interface CurrentAccount {
+  accountId: string;
+  email: string;
+  isVerified: boolean;
   profiles: ProfileResponse[];
 }

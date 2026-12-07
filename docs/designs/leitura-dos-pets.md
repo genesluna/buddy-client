@@ -193,7 +193,7 @@ corrigidos.
   `isError && data === undefined`, para o pet carregado ficar na tela quando a
   recarga falha. Teste novo.
 - [x] [ARCHITECTURE.md](../../ARCHITECTURE.md): exemplo com `isPending`.
-- [x] `docs/designs/pet-queries.md` criado (atualizado no fim).
+- [x] `docs/designs/leitura-dos-pets.md` criado (atualizado no fim).
 - Contestado: soft 404 (`[⏳ ACK]`, já descrito no README de
   `app/pet/details/_components`).
 
@@ -259,7 +259,7 @@ ou raro para cada pessoa mas frequente no total, se corrige.
   chamam `useQuery`/`useInfiniteQuery` com elas. Conferir se o
   `ARCHITECTURE.md` tem a mesma regra. Regra do `CLAUDE.md`:
   código que o `ARCHITECTURE.md` mostra como exemplo atualiza o doc.
-- [x] Copiar o checklist final para `docs/designs/pet-queries.md`.
+- [x] Copiar o checklist final para `docs/designs/leitura-dos-pets.md`.
 
 ### Verificação
 

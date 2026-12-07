@@ -1,8 +1,15 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { login, AuthRequest, useAuth } from '@/app/_entities/auth';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { login, AuthRequest, authQueries, AUTH_QUERY_KEYS } from '@/app/_entities/auth';
+
+export class SessionNotConfirmedError extends Error {
+  constructor() {
+    super('The session could not be confirmed after login');
+    this.name = 'SessionNotConfirmedError';
+  }
+}
 
 interface UseLoginOptions {
   onSuccess?: () => void;
@@ -10,10 +17,8 @@ interface UseLoginOptions {
 }
 
 export function useLogin(options?: UseLoginOptions) {
-  const { setAuthUser } = useAuth();
+  const queryClient = useQueryClient();
 
-  // Use ref to avoid stale closures in mutation callbacks
-  // Dependencies use individual properties to avoid re-runs when inline objects are passed
   const optionsRef = useRef(options);
   useEffect(() => {
     optionsRef.current = options;
@@ -21,9 +26,19 @@ export function useLogin(options?: UseLoginOptions) {
   }, [options?.onSuccess, options?.onError]);
 
   return useMutation({
-    mutationFn: (credentials: AuthRequest) => login(credentials),
-    onSuccess: (data) => {
-      setAuthUser(data);
+    mutationFn: async (credentials: AuthRequest) => {
+      await login(credentials);
+      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.me() });
+      let account;
+      try {
+        account = await queryClient.fetchQuery({ ...authQueries.me(), staleTime: 0 });
+      } catch {
+        throw new SessionNotConfirmedError();
+      }
+      if (!account) throw new SessionNotConfirmedError();
+      return account;
+    },
+    onSuccess: () => {
       optionsRef.current?.onSuccess?.();
     },
     onError: (error: Error) => {

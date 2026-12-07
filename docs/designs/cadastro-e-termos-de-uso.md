@@ -4,7 +4,7 @@ Branch `feature/cadastro-termos`, a partir da `develop` em `0846291`.
 
 **Base da revisão:** commit `0846291`, árvore limpa antes da primeira edição.
 
-Objetivo: modal de termos de uso no cadastro; correções de erro no cadastro, na verificação de email e no reenvio (6 linhas do `KNOWN-ISSUES.md`, listadas na tarefa 8); rastreador desligado por causa da LGPD. Design final em `docs/designs/cadastro-termos.md`.
+Objetivo: modal de termos de uso no cadastro; correções de erro no cadastro, na verificação de email e no reenvio (6 linhas do `KNOWN-ISSUES.md`, listadas na tarefa 8); rastreador desligado por causa da LGPD. Design final em `docs/designs/cadastro-e-termos-de-uso.md`.
 
 Decisões do dono (2026-12-06): `/egm:egm-lite`; código de base da branch local `pr-142` (PR #142), adaptado ao app de hoje; aceite só com `termsOfUserConsent` (sem `POST /terms/accept`, prova com versão e IP adiada); email repetido no cadastro mostra "Email já em uso.", seguindo o que a API conta (decisão do dono na implementação, 2026-12-06, depois de olhar a OWASP: aceito para o porte do projeto porque a API limita o cadastro por IP e por email com `@RateLimited`; troca a decisão anterior de mensagem geral); rastreador desligado no front, arquivo mantido, até o dono conversar com o dev do back-end; a explicação pública do desligamento é a LGPD.
 
@@ -71,7 +71,7 @@ Front, na `develop`:
 - [x] Docs que dizem que o rastreador carrega em produção passam a dizer que ele está desligado desde o PR 8 por preocupações com a LGPD (manda IP e localização do visitante para `ipinfo.io`, `ipwho.is` e `tracker.propresto.app`, e o site não tem página de privacidade) e porque o time precisa entender melhor o que o serviço faz e se ele é necessário. Só fatos, sem dizer que algo é ilegal. Mesmo texto na descrição do PR: [README.md](../../README.md) (linhas 63, 129, 135 e 142), [public/README.md](../../public/README.md), [public/scripts/README.md](../../public/scripts/README.md) (visão geral e interface), [app/README.md](../../app/README.md) (linhas 9 e 36).
 - [x] `VERCEL_ENV` deixa de ser lido: sai de "Environment Variables" no [CLAUDE.md](../../CLAUDE.md) e da linha 3 do [.env.example](../../.env.example).
 - [x] [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md), seção `public/scripts`: uma frase no começo dizendo que o script está desligado; as linhas ficam (valem se ele voltar).
-- [x] [docs/designs/console-limpo.md](../../docs/designs/console-limpo.md): uma linha no topo dizendo que o PR 8 desligou o rastreador e apontando para `cadastro-termos.md`.
+- [x] [docs/designs/console-sem-erros.md](../../docs/designs/console-sem-erros.md): uma linha no topo dizendo que o PR 8 desligou o rastreador e apontando para `cadastro-e-termos-de-uso.md`.
 
 8. Docs do resto
 - [x] READMEs: [register/_components](../../app/auth/register/_components/README.md) (linha 26 e mensagens), `verify-email/_components`, `verification-pending/_components`, [app/_components/ui](../../app/_components/ui/README.md) (Dialog), [app/_entities](../../app/_entities/README.md) (entidade `terms`).
@@ -79,7 +79,7 @@ Front, na `develop`:
 - [x] [CLAUDE.md](../../CLAUDE.md) e [ARCHITECTURE.md](../../ARCHITECTURE.md): entidade `terms` na árvore e `Dialog` na lista de `_components/ui`.
 - [x] [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md): apagar 6 linhas: 1 em `app/auth/register/_components` (409), 2 em `app/auth/verification-pending/_components` (404 e erro que não some) e 3 em `app/auth/verify-email/_components` (400/404, 429 e "Tente novamente" sem botão).
 - [x] [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md): sem nomes de skills, agentes ou revisores (pedido do dono na implementação): saem os 20 "Achado do ... no PR ..." e o nome da skill na regra do topo.
-- [x] Design final em `docs/designs/cadastro-termos.md` (este checklist, com os resultados).
+- [x] Design final em `docs/designs/cadastro-e-termos-de-uso.md` (este checklist, com os resultados).
 
 9. Verificação
 - [x] `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test` só nas pastas tocadas; `pnpm lint`; `pnpm typecheck`; `pnpm validate:architecture`; `pnpm build` numa cópia em `scratchpad` (nunca na pasta principal: divide a `.next` com o `pnpm dev:local` do dono).
@@ -105,7 +105,7 @@ Front, na `develop`:
 
 ### `/code-review high` (agente novo)
 
-3 achados, todos corrigidos. "Tentar novamente" da verificação aparecia depois de qualquer resposta de erro, mas a API gasta o token antes de tudo (`EmailVerificationServiceImpl.confirmEmail` chama `consumeToken` na primeira linha), então a nova tentativa sempre recebia 404: agora o botão só aparece quando nenhuma resposta chegou (rede ou tempo esgotado), com testes de 500 e 403 sem botão. O botão "Termos de Uso" ficava dentro do `<label>` (HTML inválido): agora só "Li e aceito os" é `<label>`, e a caixa tira o nome do parágrafo (`aria-labelledby='terms-text'`). Design em `docs/designs/` criado (o link de `console-limpo.md` apontava para um arquivo que não existia). Para o `KNOWN-ISSUES.md` (raro): confirmação que passa dos 30 s do `axios`, mas termina na API, mostra "Tentar novamente", e a nova tentativa diz "Link inválido ou expirado." para uma conta já verificada.
+3 achados, todos corrigidos. "Tentar novamente" da verificação aparecia depois de qualquer resposta de erro, mas a API gasta o token antes de tudo (`EmailVerificationServiceImpl.confirmEmail` chama `consumeToken` na primeira linha), então a nova tentativa sempre recebia 404: agora o botão só aparece quando nenhuma resposta chegou (rede ou tempo esgotado), com testes de 500 e 403 sem botão. O botão "Termos de Uso" ficava dentro do `<label>` (HTML inválido): agora só "Li e aceito os" é `<label>`, e a caixa tira o nome do parágrafo (`aria-labelledby='terms-text'`). Design em `docs/designs/` criado (o link de `console-sem-erros.md` apontava para um arquivo que não existia). Para o `KNOWN-ISSUES.md` (raro): confirmação que passa dos 30 s do `axios`, mas termina na API, mostra "Tentar novamente", e a nova tentativa diz "Link inválido ou expirado." para uma conta já verificada.
 
 ### `/security-review` (agente novo)
 

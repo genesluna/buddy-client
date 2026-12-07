@@ -4,7 +4,7 @@ Branch `feature/esqueci-a-senha`, a partir da `develop` em `6f998fe`.
 
 **Base da revisão:** commit `6f998fe`, árvore limpa antes da primeira edição.
 
-Objetivo: telas "Esqueci a senha" (`/auth/forgot-password`) e "Redefinir senha" (`/auth/reset-password?token=`), mais os dois problemas do login listados no `KNOWN-ISSUES.md`. Design final em `docs/designs/esqueci-a-senha.md`.
+Objetivo: telas "Esqueci a senha" (`/auth/forgot-password`) e "Redefinir senha" (`/auth/reset-password?token=`), mais os dois problemas do login listados no `KNOWN-ISSUES.md`. Design final em `docs/designs/recuperacao-de-senha.md`.
 
 Decisões do dono (2026-12-06): `/egm:egm-lite`; o código vem da branch local `pr-142` (PR #142), adaptado ao app de hoje (Sonner, shadcn em `app/_components/ui`, cores `brand-*`); telas sem card, alinhadas como "Confirme seu email"; o token vem só da URL; a regra da nova senha é a mesma da API; sucesso vira toast e vai para o login; erro fica no formulário.
 
@@ -72,7 +72,7 @@ Front, na `develop`:
 - [x] Atualizar [app/auth/README.md](../../app/auth/README.md) (fluxo e lista de rotas), [app/_entities/account/README.md](../../app/_entities/account/README.md) (tipos e funções novos) e o README de `app/auth/login/_components` (link e regra da senha).
 - [x] [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md): apagar as duas linhas de `app/auth/login/_components` (e o título da seção, se ficar vazia).
 - [x] [CLAUDE.md](../../CLAUDE.md) e [ARCHITECTURE.md](../../ARCHITECTURE.md): rotas novas na árvore e na lista do `account`, se elas listam as rotas de `auth`.
-- [x] Copiar este checklist, no fim, para `docs/designs/esqueci-a-senha.md`.
+- [x] Copiar este checklist, no fim, para `docs/designs/recuperacao-de-senha.md`.
 
 6. Verificação
 - [ ] `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_entities/account app/auth`, `pnpm lint`, `pnpm typecheck`, `pnpm validate:architecture`.
