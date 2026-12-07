@@ -6,7 +6,7 @@ import { logout } from './mutations';
 import { useRouter } from 'next/navigation';
 import { AxiosError } from 'axios';
 import { reportError } from '@/app/_lib/error-reporting';
-import { AUTH_QUERY_KEYS } from './query-keys';
+import { AUTH_MUTATION_KEYS, AUTH_QUERY_KEYS } from './query-keys';
 import { clearSessionCopy } from './session-copy';
 
 interface UseLogoutOptions {
@@ -34,7 +34,10 @@ export function useLogout(options?: UseLogoutOptions) {
   }
 
   return useMutation({
+    mutationKey: AUTH_MUTATION_KEYS.logout,
     mutationFn: logout,
+    networkMode: 'always',
+    onMutate: () => queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.me() }),
     onSuccess: endLocalSession,
     onError: async (error: AxiosError) => {
       reportError(error, {

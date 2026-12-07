@@ -1,5 +1,10 @@
 import { CurrentAccount, ProfileResponse } from './model';
-import { choosesProfileAfterLogin, isShelterOnly, missingProfileTypes } from './profiles';
+import {
+  canChooseProfile,
+  choosesProfileAfterLogin,
+  isShelterOnly,
+  missingProfileTypes,
+} from './profiles';
 
 function accountWith(types: string[]): CurrentAccount {
   return {
@@ -48,5 +53,23 @@ describe('choosesProfileAfterLogin', () => {
 
   it('is false for an account with one profile', () => {
     expect(choosesProfileAfterLogin(accountWith(['SHELTER']))).toBe(false);
+  });
+});
+
+describe('canChooseProfile', () => {
+  it('is false for an unverified account missing a type', () => {
+    expect(canChooseProfile({ ...accountWith([]), isVerified: false })).toBe(false);
+  });
+
+  it('is false for a verified account with no missing type', () => {
+    expect(canChooseProfile(accountWith(['USER', 'SHELTER']))).toBe(false);
+  });
+
+  it('is true for a verified account missing one type', () => {
+    expect(canChooseProfile(accountWith(['USER']))).toBe(true);
+  });
+
+  it('is true for a verified account missing both types', () => {
+    expect(canChooseProfile(accountWith([]))).toBe(true);
   });
 });

@@ -17,3 +17,7 @@ export function missingProfileTypes(account: CurrentAccount): ProfileType[] {
 export function choosesProfileAfterLogin(account: CurrentAccount): boolean {
   return account.isVerified && account.profiles.length === 0;
 }
+
+export function canChooseProfile(account: CurrentAccount): boolean {
+  return account.isVerified && missingProfileTypes(account).length > 0;
+}

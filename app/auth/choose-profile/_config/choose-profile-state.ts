@@ -1,4 +1,9 @@
-import { missingProfileTypes, type ProfileType, type Session } from '@/app/_entities/auth';
+import {
+  canChooseProfile,
+  missingProfileTypes,
+  type ProfileType,
+  type Session,
+} from '@/app/_entities/auth';
 
 export type ChooseProfileState =
   | { kind: 'skeleton' }
@@ -13,11 +18,12 @@ export function resolveChooseProfileState(
   if (session.status === 'unknown') return { kind: 'skeleton' };
   if (session.status === 'error') return { kind: 'session-error' };
   if (session.status === 'anonymous' || !session.account) return { kind: 'sign-in' };
-  if (!session.account.isVerified) return { kind: 'leave' };
-
-  const types = missingProfileTypes(session.account);
-  if (types.length === 0) return { kind: 'leave' };
-  return { kind: 'form', accountId: session.account.accountId, types };
+  if (!canChooseProfile(session.account)) return { kind: 'leave' };
+  return {
+    kind: 'form',
+    accountId: session.account.accountId,
+    types: missingProfileTypes(session.account),
+  };
 }
 
 export function isSettledState(state: ChooseProfileState): boolean {

@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-Blocos de tela maiores: os esqueletos de página e as partes fixas (cabeçalho e rodapé). Só o `HorizontalLayout` usa um componente de `app/_components/ui`, o `BackButton` `[horizontal-layout.tsx:HorizontalLayout]`. Cabeçalho, navegações e rodapé usam elementos HTML diretos, e os botões do menu hambúrguer são `<button>` comuns `[hamburger-nav.tsx:HamburgerNav]`. As páginas importam só os layouts; cabeçalho e rodapé entram por dentro do `VerticalLayout`.
+Blocos de tela maiores: os esqueletos de página e as partes fixas (cabeçalho e rodapé). Usam componentes de `app/_components/ui` o `HorizontalLayout` (o `BackButton`) `[layouts/horizontal-layout.tsx:HorizontalLayout]` e o cabeçalho: o `DropdownMenu` e o `Spinner` no menu da conta `[page-header/account-menu.tsx:AccountMenu]` e o `Spinner` no menu hambúrguer `[page-header/hamburger-nav.tsx:HamburgerNav]`. O resto do cabeçalho, as navegações e o rodapé usam elementos HTML diretos, e os botões do menu hambúrguer são `<button>` comuns `[page-header/hamburger-nav.tsx:HamburgerNav]`. As páginas importam só os layouts; cabeçalho e rodapé entram por dentro do `VerticalLayout`.
 
 ## Subpastas e fronteiras
 

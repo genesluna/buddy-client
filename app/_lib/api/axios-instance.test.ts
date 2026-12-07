@@ -42,6 +42,8 @@ describe('axios-instance', () => {
   describe('response interceptor', () => {
     let api: typeof import('./axios-instance').default;
     let refreshApi: typeof import('./axios-instance').refreshApi;
+    let runSessionTransition: typeof import('./axios-instance').runSessionTransition;
+    let waitForRefresh: () => Promise<void>;
     let mockApi: MockAdapter;
     let mockRefreshApi: MockAdapter;
     let dispatchEventSpy: jest.SpyInstance;
@@ -53,6 +55,8 @@ describe('axios-instance', () => {
       const axiosModule = await import('./axios-instance');
       api = axiosModule.default;
       refreshApi = axiosModule.refreshApi;
+      runSessionTransition = axiosModule.runSessionTransition;
+      waitForRefresh = () => runSessionTransition(async () => undefined);
 
       mockApi = new MockAdapter(api);
       mockRefreshApi = new MockAdapter(refreshApi);
@@ -239,6 +243,107 @@ describe('axios-instance', () => {
         response: { status: 401 },
       });
       expect(mockRefreshApi.history.post).toHaveLength(1);
+    });
+
+    describe('runSessionTransition', () => {
+      function holdRefresh(status: number) {
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        mockRefreshApi.onPost('/auth/refresh').reply(async () => {
+          await released;
+          return [status, {}];
+        });
+        return release;
+      }
+
+      async function trackSettled(promise: Promise<void>) {
+        let settled = false;
+        promise.then(() => {
+          settled = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return () => settled;
+      }
+
+      it('resolves right away when no refresh is in flight', async () => {
+        await expect(waitForRefresh()).resolves.toBeUndefined();
+        expect(mockRefreshApi.history.post).toHaveLength(0);
+      });
+
+      it('resolves only after the in-flight refresh answers', async () => {
+        mockApi.onGet('/protected').replyOnce(401);
+        mockApi.onGet('/protected').reply(200, {});
+        const release = holdRefresh(200);
+
+        const request = api.get('/protected');
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(mockRefreshApi.history.post).toHaveLength(1);
+
+        const waiting = waitForRefresh();
+        const isSettled = await trackSettled(waiting);
+        expect(isSettled()).toBe(false);
+
+        release();
+        await expect(waiting).resolves.toBeUndefined();
+        await request;
+      });
+
+      it('resolves without rejecting when the in-flight refresh fails', async () => {
+        mockApi.onGet('/protected').reply(401);
+        const release = holdRefresh(500);
+
+        const request = api.get('/protected');
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        const waiting = waitForRefresh();
+        const isSettled = await trackSettled(waiting);
+        expect(isSettled()).toBe(false);
+
+        release();
+        await expect(waiting).resolves.toBeUndefined();
+        await expect(request).rejects.toMatchObject({ response: { status: 500 } });
+      });
+
+      it('does not let another request start a refresh while it runs', async () => {
+        mockApi.onGet('/auth/me').reply(401);
+        mockApi.onPost('/auth/logout').reply(204);
+        mockRefreshApi.onPost('/auth/refresh').reply(200);
+
+        await runSessionTransition(async () => {
+          await expect(api.get('/auth/me')).rejects.toMatchObject({
+            response: { status: 401 },
+          });
+          await api.post('/auth/logout');
+        });
+
+        expect(mockRefreshApi.history.post).toHaveLength(0);
+      });
+
+      it('still refreshes and retries the logout itself', async () => {
+        mockApi.onPost('/auth/logout').replyOnce(401);
+        mockApi.onPost('/auth/logout').reply(204);
+        mockRefreshApi.onPost('/auth/refresh').reply(200);
+
+        await runSessionTransition(() => api.post('/auth/logout'));
+
+        expect(mockRefreshApi.history.post).toHaveLength(1);
+        expect(mockApi.history.post).toHaveLength(2);
+      });
+
+      it('lets requests refresh again once it ends, also after a failure', async () => {
+        mockApi.onGet('/protected').replyOnce(401);
+        mockApi.onGet('/protected').reply(200, {});
+        mockRefreshApi.onPost('/auth/refresh').reply(200);
+
+        await expect(
+          runSessionTransition(() => Promise.reject(new Error('boom')))
+        ).rejects.toThrow('boom');
+        await api.get('/protected');
+
+        expect(mockRefreshApi.history.post).toHaveLength(1);
+      });
     });
 
     it('rejects queued requests with the refresh error when the refresh fails', async () => {

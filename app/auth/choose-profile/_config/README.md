@@ -14,7 +14,7 @@ Regras puras da escolha do tipo de perfil: qual estado a página mostra e o sche
 
 ## Invariantes
 
-- A primeira regra que vale decide, nesta ordem: sessão `unknown` dá `skeleton`; `error` dá `session-error`; `anonymous`, ou sem conta, dá `sign-in`; conta sem email confirmado dá `leave`; conta sem tipo faltando (`missingProfileTypes` vazio) dá `leave`; o resto dá `form`. `[choose-profile-state.ts:resolveChooseProfileState]`
+- A primeira regra que vale decide, nesta ordem: sessão `unknown` dá `skeleton`; `error` dá `session-error`; `anonymous`, ou sem conta, dá `sign-in`; conta que não pode escolher perfil (`canChooseProfile` falso: email não confirmado ou nenhum tipo faltando) dá `leave`; o resto dá `form`. `[choose-profile-state.ts:resolveChooseProfileState]`
 - O email não confirmado vem antes dos tipos: a conta sem email confirmado nunca vê o formulário, tenha ou não um perfil.
 - O `accountId` do estado `form` é o da conta da sessão recebida. Quem guarda o primeiro `form`, para o formulário manter a conta depois que a sessão muda, é a página (ver `_components`). `[choose-profile-state.ts:resolveChooseProfileState]` `[../_components/choose-profile-content.tsx:ChooseProfileContent]`
 - O schema exige pelo menos um tipo ("Escolha uma das opções.", em `types`). `[choose-profile-schema.ts:chooseProfileSchema]`

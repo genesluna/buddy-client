@@ -1,9 +1,17 @@
 'use client';
 
 import { ComponentProps, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useSession } from '@/app/_entities/auth';
+import { Spinner } from '@/app/_components/ui/spinner';
+import { withRedirect } from '@/app/_lib/safe-redirect';
 import { cn } from '@/app/_lib/utils';
 import Link from 'next/link';
+import { currentPath, resolveHeaderAccount } from './header-account';
+import { useSignOut } from './use-sign-out';
+
+const LOGIN_HREF = '/auth/login';
+const ITEM_CLASS = 'flex w-full justify-center py-4 hover:bg-brand-400';
 
 interface HamburgerNavProps extends ComponentProps<'div'> {
   menuLinks: { name: string; href: string }[];
@@ -16,6 +24,19 @@ export default function HamburgerNav({
   const [isOpen, setIsOpen] = useState<boolean>(false);
 
   const pathname = usePathname();
+  const router = useRouter();
+  const headerAccount = resolveHeaderAccount(useSession());
+  const { signOut: startSignOut, isSigningOut: isLoggingOut } = useSignOut();
+
+  const chooseProfile = () => {
+    setIsOpen(false);
+    router.push(withRedirect('/auth/choose-profile', currentPath()));
+  };
+
+  const signOut = () => {
+    setIsOpen(false);
+    startSignOut();
+  };
 
   const handleClick = () => {
     setIsOpen(!isOpen);
@@ -30,21 +51,25 @@ export default function HamburgerNav({
         aria-expanded={isOpen}
         className='inline-flex items-center justify-center rounded-md p-2 text-white hover:bg-brand-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white'
       >
-        <svg
-          className='block h-8 w-8'
-          xmlns='http://www.w3.org/2000/svg'
-          fill='none'
-          viewBox='0 0 24 24'
-          stroke='currentColor'
-          aria-hidden='true'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='2'
-            d='M4 6h16M4 12h16M4 18h16'
-          />
-        </svg>
+        {isLoggingOut ? (
+          <Spinner className='size-8' />
+        ) : (
+          <svg
+            className='block h-8 w-8'
+            xmlns='http://www.w3.org/2000/svg'
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+            aria-hidden='true'
+          >
+            <path
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              strokeWidth='2'
+              d='M4 6h16M4 12h16M4 18h16'
+            />
+          </svg>
+        )}
       </button>
 
       {isOpen && (
@@ -73,10 +98,7 @@ export default function HamburgerNav({
 
           <ul className='space-y-3'>
             {menuLinks.map(({ name, href }) => (
-              <li
-                key={name}
-                className='flex w-full justify-center py-4 capitalize hover:bg-brand-400'
-              >
+              <li key={name} className={cn(ITEM_CLASS, 'capitalize')}>
                 <Link
                   href={href}
                   onClick={() => setIsOpen(false)}
@@ -88,6 +110,40 @@ export default function HamburgerNav({
                 </Link>
               </li>
             ))}
+            {headerAccount.kind === 'account' ? (
+              <>
+                {headerAccount.canChooseProfile && !isLoggingOut && (
+                  <li className='flex w-full'>
+                    <button type='button' onClick={chooseProfile} className={ITEM_CLASS}>
+                      Escolher tipo de perfil
+                    </button>
+                  </li>
+                )}
+                <li className='flex w-full'>
+                  <button
+                    type='button'
+                    onClick={signOut}
+                    disabled={isLoggingOut}
+                    className={cn(ITEM_CLASS, 'items-center gap-2 disabled:opacity-70')}
+                  >
+                    Sair
+                    {isLoggingOut && <Spinner className='size-5' />}
+                  </button>
+                </li>
+              </>
+            ) : (
+              <li className={ITEM_CLASS}>
+                <Link
+                  href={LOGIN_HREF}
+                  onClick={() => setIsOpen(false)}
+                  className={cn({
+                    'border-b-2 border-solid border-white': pathname === LOGIN_HREF,
+                  })}
+                >
+                  Login
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
       )}
