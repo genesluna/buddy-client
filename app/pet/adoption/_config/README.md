@@ -17,7 +17,7 @@ Regras puras da página de adoção: qual estado a página mostra e as frases co
 - O erro da sessão vem antes do "sem login": uma falha do `/me` não pode mandar uma pessoa logada para a tela de entrar.
 - A conta só de abrigo vem antes do email não confirmado: confirmar o email não muda a resposta para essa conta.
 - A decisão olha o dado do cache, não o `isError`: uma nova busca do pet que falha com o pet no cache mantém o estado.
-- Só a conta só de abrigo (tem `SHELTER` e não tem `USER`, pelo `isShelterOnly` da entidade `auth`) fica de fora. Conta sem perfil pede adoção.
+- Quem fica de fora da adoção é decidido pelo `isShelterOnly` da entidade `auth` (a invariante está no `README.md` de `app/_entities/auth`). Conta sem perfil pede adoção.
 - O gênero `Fêmea` usa a forma feminina; `Macho` e qualquer outro valor usam a masculina. O nome é usado sem espaços nas pontas. [adoption-state.ts:petPhrases]
 
 ## Efeitos colaterais

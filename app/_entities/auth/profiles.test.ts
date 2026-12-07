@@ -1,5 +1,5 @@
 import { CurrentAccount, ProfileResponse } from './model';
-import { isShelterOnly } from './profiles';
+import { choosesProfileAfterLogin, isShelterOnly, missingProfileTypes } from './profiles';
 
 function accountWith(types: string[]): CurrentAccount {
   return {
@@ -22,5 +22,31 @@ describe('isShelterOnly', () => {
     ['SHELTER and an unknown type', ['SHELTER', 'MODERATOR'], true],
   ])('returns the right answer for %s', (_label, types, expected) => {
     expect(isShelterOnly(accountWith(types))).toBe(expected);
+  });
+});
+
+describe('missingProfileTypes', () => {
+  it.each([
+    ['no profile', [], ['USER', 'SHELTER']],
+    ['only USER', ['USER'], ['SHELTER']],
+    ['only SHELTER', ['SHELTER'], ['USER']],
+    ['USER and SHELTER', ['SHELTER', 'USER'], []],
+    ['only an unknown type', ['MODERATOR'], ['USER', 'SHELTER']],
+  ])('returns the types the account lacks for %s', (_label, types, expected) => {
+    expect(missingProfileTypes(accountWith(types))).toEqual(expected);
+  });
+});
+
+describe('choosesProfileAfterLogin', () => {
+  it('is true for a verified account without a profile', () => {
+    expect(choosesProfileAfterLogin(accountWith([]))).toBe(true);
+  });
+
+  it('is false for an unverified account without a profile', () => {
+    expect(choosesProfileAfterLogin({ ...accountWith([]), isVerified: false })).toBe(false);
+  });
+
+  it('is false for an account with one profile', () => {
+    expect(choosesProfileAfterLogin(accountWith(['SHELTER']))).toBe(false);
   });
 });

@@ -6,13 +6,14 @@ import { AuthResponse, CurrentAccount } from '../../../_entities/auth/model';
 import { AxiosError } from 'axios';
 import { ReactNode } from 'react';
 
-const mockFetchMe = jest.fn<Promise<CurrentAccount | null>, []>();
+const mockReloadSession = jest.fn<Promise<CurrentAccount | null>, [QueryClient]>();
 
 jest.mock('../../../_entities/auth/mutations');
 jest.mock('../../../_entities/auth/queries', () => ({
   authQueries: {
-    me: () => ({ queryKey: ['auth', 'me'], queryFn: () => mockFetchMe() }),
+    me: () => ({ queryKey: ['auth', 'me'], queryFn: () => null }),
   },
+  reloadSession: (queryClient: QueryClient) => mockReloadSession(queryClient),
 }));
 
 const mockAuthMutations = authMutations as jest.Mocked<typeof authMutations>;
@@ -46,12 +47,12 @@ describe('useLogin', () => {
     jest.clearAllMocks();
   });
 
-  it('fetches /me after the login and only then calls onSuccess', async () => {
+  it('reloads the session after the login and passes the account to onSuccess', async () => {
     mockAuthMutations.login.mockResolvedValue({ profiles: [] });
+    mockReloadSession.mockResolvedValue(account);
     const onSuccess = jest.fn(() => {
-      expect(mockFetchMe).toHaveBeenCalledTimes(1);
+      expect(mockReloadSession).toHaveBeenCalledTimes(1);
     });
-    mockFetchMe.mockResolvedValue(account);
 
     const { result } = renderHook(() => useLogin({ onSuccess }), {
       wrapper: createWrapper(),
@@ -61,13 +62,14 @@ describe('useLogin', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockAuthMutations.login).toHaveBeenCalledWith(credentials);
+    expect(mockReloadSession).toHaveBeenCalledWith(queryClient);
     expect(onSuccess).toHaveBeenCalledTimes(1);
-    expect(queryClient.getQueryData(['auth', 'me'])).toEqual(account);
+    expect(onSuccess).toHaveBeenCalledWith(account);
   });
 
   it.each([
-    ['fails', () => mockFetchMe.mockRejectedValue(new AxiosError('Server error'))],
-    ['returns null', () => mockFetchMe.mockResolvedValue(null)],
+    ['fails', () => mockReloadSession.mockRejectedValue(new AxiosError('Server error'))],
+    ['returns null', () => mockReloadSession.mockResolvedValue(null)],
   ])('calls onError and not onSuccess when /me %s after the login', async (_label, setup) => {
     mockAuthMutations.login.mockResolvedValue({ profiles: [] });
     setup();
@@ -85,35 +87,6 @@ describe('useLogin', () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it('cancels a /me already running for the previous account and fetches a fresh one', async () => {
-    const previous: CurrentAccount = { ...account, accountId: 'a0', email: 'previous@test.com' };
-    let resolvePrevious: (value: CurrentAccount) => void;
-    mockFetchMe
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolvePrevious = resolve;
-          })
-      )
-      .mockResolvedValueOnce(account);
-    mockAuthMutations.login.mockResolvedValue({ profiles: [] });
-    const onSuccess = jest.fn();
-
-    const { result } = renderHook(() => useLogin({ onSuccess }), {
-      wrapper: createWrapper(),
-    });
-    void queryClient.fetchQuery({ queryKey: ['auth', 'me'], queryFn: () => mockFetchMe() }).catch(() => {});
-
-    result.current.mutate(credentials);
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    resolvePrevious!(previous);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(mockFetchMe).toHaveBeenCalledTimes(2);
-    expect(queryClient.getQueryData(['auth', 'me'])).toEqual(account);
-    expect(onSuccess).toHaveBeenCalledTimes(1);
-  });
-
   it('does not fetch /me when the login fails', async () => {
     const axiosError = new AxiosError('Unauthorized');
     axiosError.response = { status: 401 } as AxiosError['response'];
@@ -128,13 +101,13 @@ describe('useLogin', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(onError).toHaveBeenCalledWith(axiosError);
-    expect(mockFetchMe).not.toHaveBeenCalled();
+    expect(mockReloadSession).not.toHaveBeenCalled();
   });
 
   it('stays pending until /me answers', async () => {
     mockAuthMutations.login.mockResolvedValue({ profiles: [] } as AuthResponse);
     let resolveMe: (value: CurrentAccount) => void;
-    mockFetchMe.mockImplementation(
+    mockReloadSession.mockImplementation(
       () =>
         new Promise((resolve) => {
           resolveMe = resolve;
@@ -145,7 +118,7 @@ describe('useLogin', () => {
 
     result.current.mutate(credentials);
 
-    await waitFor(() => expect(mockFetchMe).toHaveBeenCalled());
+    await waitFor(() => expect(mockReloadSession).toHaveBeenCalled());
     expect(result.current.isPending).toBe(true);
 
     resolveMe!(account);

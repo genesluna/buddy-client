@@ -2,12 +2,13 @@
 
 ## Visão geral
 
-A instância do axios que as entidades usam para falar com a API, com o refresh de sessão no 401. Hoje `account`, `auth`, `pet` e `terms` usam esta instância.
+A instância do axios que as entidades usam para falar com a API, com o refresh de sessão no 401. Hoje `account`, `auth`, `pet`, `profile` e `terms` usam esta instância. `api-errors.ts` lê o corpo de erro da API.
 
 ## Interface
 
 - `default` (`api`): instância com `baseURL` vinda de `NEXT_PUBLIC_API_URL`, `withCredentials: true`, `timeout: 30000` e `Content-Type: application/json`. [axios-instance.ts:api] [axios-instance.ts:baseAxiosConfig]
 - `refreshApi`: outra instância com a mesma configuração e sem o interceptor. [axios-instance.ts:refreshApi]
+- `hasApiFieldError(error, field)`: `true` quando o erro é do axios e o corpo da resposta tem `errors[].field === field`. Qualquer outro erro, ou corpo sem essa lista, dá `false`. [api-errors.ts:hasApiFieldError]
 
 ## Invariantes
 
@@ -28,5 +29,5 @@ A instância do axios que as entidades usam para falar com a API, com o refresh 
 
 ## Verificação
 
-- Testes em `axios-instance.test.ts`.
+- Testes em `axios-instance.test.ts` e `api-errors.test.ts`.
 - Rodar: `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_lib/api`

@@ -85,7 +85,7 @@ O `<body>` tem um degradê vertical de `--background-start-rgb` (`#EEF7FF`) até
 
 Phosphor Icons (`@phosphor-icons/react`). No `Button`, o ícone vai como filho, antes do texto. Nos campos, o ícone vai dentro de um `InputGroupAddon`, com `size={28}` e `text-content-200/75`.
 
-As telas de autenticação não têm ícone grande acima do título: o design original não usa. A rodinha de carregamento de "Verificando seu email..." fica, porque mostra que a tela está trabalhando.
+Ícone grande acima do título não é usado nas telas com `HorizontalLayout`: a regra está em [Padrões de tela](#padrões-de-tela). A rodinha de carregamento de "Verificando seu email..." fica, porque mostra que a tela está trabalhando.
 
 ## Componentes base
 
@@ -100,11 +100,14 @@ Ficam em `app/_components/ui/`. Use estes antes de criar um novo.
 | `Textarea` | `textarea.tsx` | Do shadcn, com as mesmas cores e bordas do `Input`. |
 | `Checkbox` | `checkbox.tsx` | Do shadcn (Radix). Marcado, fica `brand-600` com o visto branco. Funciona com espaço e com clique no rótulo. Ligue no react-hook-form com `Controller`. |
 | `Label`, `Separator` | `label.tsx`, `separator.tsx` | Do shadcn. Usados por dentro do `Field`; as telas não usam direto. |
+| `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverAnchor` | `popover.tsx` | Do shadcn (Radix). Caixa flutuante presa a um elemento, com fundo branco e borda `border-border` (no lugar do `ring` do shadcn, porque no app o `ring` é o anel de foco). Fecha com Esc e com um toque fora. É a dica do botão de adoção desligado no detalhe do pet. O conteúdo sai da página quando a caixa fecha: um texto que o leitor de tela precisa ouvir sempre fica fora dela (por exemplo, num `sr-only` ligado por `aria-describedby`). |
 | `Dialog` | `dialog.tsx` | Do shadcn (Radix). Modal com fundo branco, borda `border-border`, canto de 20 px e título `brand-600`. Prende o foco, fecha com Esc e devolve o foco a quem abriu. Fica com margem de 16 px dos lados no celular; para alargar no computador, use `sm:max-w-*` (por exemplo, `sm:max-w-2xl`). Sem a camada base do shadcn, uma `border` sem cor sai escura: ponha sempre `border-border`. O X do canto (`showCloseButton`) e o botão do rodapé dizem "Fechar"; use só um dos dois. |
 | `Select` | `select.tsx` | Do shadcn (Radix). Lista que abre embaixo do campo, com borda `brand-600`. A opção sob o mouse ou o teclado fica com fundo `brand-600` e texto e ✓ brancos; a opção escolhida mostra o ✓. Funciona pelo teclado. O Radix não aceita item com valor vazio: para "Todos", use um valor próprio, troque por `''` no `onValueChange` e de volta no `value` (`field.value || ALL_OPTION`). Passe o texto como filho do `SelectValue` (`{field.value || 'Todos'}`): sem isso, o campo sai vazio no HTML do servidor até o JavaScript carregar. O `SelectValue` não repassa `className`: ponha o tamanho do texto no `SelectTrigger`. |
 | `BackButton` | `back-button.tsx` | Botão de voltar das telas de autenticação. É um `Button` `ghost` `icon`, então funciona pelo teclado. |
 | `Skeleton` | `skeleton.tsx` | Do shadcn. Bloco cinza que pulsa enquanto o conteúdo carrega. |
 | `ImageSkeleton` | `image-skeleton.tsx` | `Skeleton` com o desenho de uma imagem, para fotos que ainda carregam. |
+| `ScreenSkeleton` | `screen-skeleton.tsx` | Esqueleto de uma tela inteira (título, duas linhas de texto e um botão), com `role='status'` e o nome acessível "Carregando". Usado enquanto a tela espera os dados, como na página de adoção e na escolha do perfil. |
+| `RetryError` | `retry-error.tsx` | Erro de tela, com `role='alert'`. Mostra o título (`title`), um texto fixo sobre a conexão e o botão "Tentar novamente", que chama `onRetry`. |
 | `Spinner` | `spinner.tsx` | Do shadcn. Ícone que gira enquanto algo carrega, com o nome acessível "Carregando". |
 
 ### shadcn/ui
@@ -116,6 +119,7 @@ Depois de cada `add`, confira antes do commit:
 - O componente gerado importa `cn` do pacote `cn`. Troque por `import { cn } from '@/app/_lib/utils'` e não deixe o pacote `cn` no `package.json`. Assim, todos os componentes juntam classes do mesmo jeito.
 - Alguns componentes puxam o `Button` ou o `Input` do shadcn (por exemplo, `dialog`, `sheet`, `alert-dialog`). Não aceite a sobrescrita de nenhum arquivo que já existe em `app/_components/ui/` (`button`, `input`, `input-group`, `textarea`, `label`, `field`, `checkbox`, `select` e os outros): eles já são os do shadcn, ajustados às medidas do app. Se o `add` sobrescrever, devolva a versão do git.
 - Tire dependências que o app não usa (por exemplo, o `next-themes` que vem com o Sonner).
+- Troque as variantes `data-open:` e `data-closed:` por `data-[state=open]:` e `data-[state=closed]:`. O Radix marca o elemento com `data-state`, e o `data-open:` do Tailwind procura um atributo `data-open` que o Radix nunca põe. Sem a troca, o componente abre e fecha sem animação.
 
 Os componentes do shadcn usam ícones do Lucide (`lucide-react`). O resto do app usa o Phosphor.
 
@@ -125,8 +129,20 @@ Os componentes do shadcn usam ícones do Lucide (`lucide-react`). O resto do app
 
 ### Onde mostrar cada aviso
 
-- **Confirmação de uma ação que deu certo** (email reenviado, dados salvos): toast, com `toast.success('...')`.
-- **Erro de um formulário** (senha errada, email já cadastrado, muitas tentativas): texto dentro do formulário, embaixo dos campos e acima do botão, com `role='alert'`, na cor `text-error`. Nas telas de autenticação, ele segue o alinhamento do texto: no meio abaixo de 1024 px e à esquerda a partir de 1024 px (`text-center lg:text-left`). O erro fica visível enquanto a pessoa corrige, e o leitor de tela anuncia o erro junto do formulário. Um toast sumiria depois de alguns segundos.
-- Não mostre um toast de sucesso para uma ação que ainda não chega à API.
+Quando usar um toast e onde mostrar cada erro está em [Padrões de tela](#padrões-de-tela).
 
 Para juntar classes, use `cn()` de `app/_lib/utils.ts`. Ele combina `clsx` e `tailwind-merge`, então a classe passada por último ganha quando duas classes conflitam.
+
+## Padrões de tela
+
+Regras de UX que valem para toda tela nova ou alterada.
+
+- **Telas com `HorizontalLayout`:** sem card. Título em `brand-600`. Sem ícone grande acima do título: o design original não usa. Texto no meio abaixo de 1024 px e à esquerda a partir de 1024 px. Com um botão, ele é cheio, com `w-full lg:w-72`. Com dois botões, eles ficam lado a lado a partir de 1024 px, como no login (`xl:w-40` e `xl:w-72`), quando os textos cabem numa linha. Senão, ficam um embaixo do outro, cada um com `w-full lg:w-72`, como no aviso de abrigo da adoção. Sem botão "Voltar" próprio quando a seta do layout já volta.
+- **Onde mostrar cada aviso:**
+  - Confirmação de uma ação que deu certo (email reenviado, dados salvos) vira toast, com `toast.success('...')`. Não mostre um toast de sucesso para uma ação que ainda não chega à API.
+  - Erro de formulário fica no formulário. Assim, ele fica visível enquanto a pessoa corrige, e o leitor de tela anuncia o erro junto do formulário. Um toast sumiria depois de alguns segundos.
+  - Erro da API ligado a um campo (por exemplo, "Email já em uso.") fica embaixo do campo, num `FieldError`, com `aria-invalid` no campo.
+  - O resto (senha errada, muitas tentativas, falha da API) fica num parágrafo embaixo dos campos e acima do botão, com `role='alert'`, na cor `text-error` e com `text-center lg:text-left`.
+- **Carregando e erro de tela:** `ScreenSkeleton` (com `role='status'`) enquanto a tela espera os dados, e `RetryError` (com "Tentar novamente") quando a busca falha. Os dois ficam em `app/_components/ui/`.
+- **Botão desligado com explicação:** só o botão, com uma dica (`Popover`) que abre com mouse, toque e teclado. Nunca uma caixa de texto embaixo do botão.
+- **Responsividade:** confira cada tela em 375, 768 e 1024 px e na largura da janela, com menus, modais e dicas abertos.

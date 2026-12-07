@@ -105,7 +105,7 @@ export default function VerifyEmailContent() {
             type='button'
             aria-label='Ir para login'
             className='mt-8 w-full lg:w-72'
-            onClick={() => router.push('/auth/login')}
+            onClick={() => router.replace('/auth/login')}
           >
             <SignIn size={28} />
             Ir para login
@@ -130,7 +130,7 @@ export default function VerifyEmailContent() {
             aria-label='Ir para login'
             className={canRetry ? 'mt-4 w-full lg:w-72' : 'mt-8 w-full lg:w-72'}
             variant={canRetry ? 'outline' : 'default'}
-            onClick={() => router.push('/auth/login')}
+            onClick={() => router.replace('/auth/login')}
           >
             <SignIn size={28} />
             Ir para login

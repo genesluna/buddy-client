@@ -82,17 +82,20 @@ app/
 │   ├── auth/
 │   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout API operations
-│   │   ├── queries.ts      # authQueries.me(): GET /auth/me, the source of truth for the session
+│   │   ├── queries.ts      # authQueries.me(): GET /auth/me, the source of truth for the session; reloadSession()
 │   │   ├── query-keys.ts   # AUTH_QUERY_KEYS constants
 │   │   ├── session-copy.ts # Copy of the /me body in localStorage (buddy_session), never a token
 │   │   ├── use-session.ts  # useSession hook
 │   │   ├── use-logout.ts   # useLogout hook
-│   │   └── profiles.ts     # isShelterOnly
+│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin
 │   ├── pet/
 │   │   ├── model.ts     # Pet, PetImage, PetPage, PetInfiniteResponse interfaces
 │   │   ├── queries.ts   # petQueries: queryOptions for the list and the detail
 │   │   ├── mutations.ts # Write operations (none yet)
 │   │   └── query-keys.ts # PET_QUERY_KEYS constants
+│   ├── profile/
+│   │   ├── model.ts     # ProfileRequest
+│   │   └── mutations.ts # registerProfile: POST /profiles/register
 │   ├── shelter/
 │   │   └── model.ts     # Shelter, ShelterFull interfaces
 │   ├── terms/
@@ -110,17 +113,18 @@ app/
 │   └── page-footer/  # Footer with social links
 │
 ├── _components/      # Layer 3: Shared base UI components
-│   └── ui/           # shadcn/ui: Button, Dialog, Field, Input, InputGroup, Textarea, Checkbox, Label, Select, Separator, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton
+│   └── ui/           # shadcn/ui: Button, Dialog, Field, Input, InputGroup, Textarea, Checkbox, Label, Popover, Select, Separator, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton, ScreenSkeleton, RetryError
 │
 ├── _hooks/           # Shared custom hooks (use-scroll-top)
 ├── _lib/             # Pure utilities and providers (no entity dependencies)
 │   ├── api/
+│   │   ├── api-errors.ts      # hasApiFieldError(): the API error names a given field
 │   │   └── axios-instance.ts  # Configured axios with 401 refresh interceptor
 │   ├── providers/
 │   │   └── react-query-provider.tsx  # TanStack Query setup
 │   ├── error-reporting.ts  # Error reporting utility
 │   ├── image-hosts.json  # Photo hosts, read by next.config.mjs (remotePatterns) and isValidImageUrl()
-│   ├── safe-redirect.ts  # safeRedirectPath(): same-site destination after login
+│   ├── safe-redirect.ts  # safeRedirectPath(): same-site destination after login; withRedirect(): path with ?redirect=
 │   └── utils.ts       # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(), buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 ├── _types/           # Shared TypeScript types
 ├── _assets/          # Static assets (images, SVGs)
@@ -133,6 +137,7 @@ app/
     │   └── adoption/      # Adoption page: needs login, shows a notice per account state
     ├── auth/              # UI pages and user flows (uses _entities/auth for API)
     │   ├── login/         # Login page with _components/, _hooks/
+    │   ├── choose-profile/  # Choose the profile types (USER, SHELTER) after login
     │   ├── register/      # Registration page with _components/, _hooks/, _config/
     │   ├── verify-email/  # Email verification page
     │   ├── forgot-password/  # Request a password reset link
@@ -165,7 +170,7 @@ Underscore-prefixed folders are private and not treated as routes by Next.js.
 
 **Client state**: Zustand is installed for state that lives only in the browser (no store exists yet). Server data stays in TanStack Query.
 
-**Toasts**: Sonner, through the `Toaster` in `app/layout.tsx`. When to use a toast and when to show the error inside the form is in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+**Toasts**: Sonner, through the `Toaster` in `app/layout.tsx`. When to use a toast and when to show the error inside the form is in "Padrões de tela" in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 
 ### Environment Variables
 
@@ -191,8 +196,8 @@ Tests need `NEXT_PUBLIC_API_URL`, and Jest does not read `.env.local` (Next skip
 
 **Test Locations**:
 - Entity data functions: `_entities/*/mutations.test.ts`, `_entities/*/queries.test.ts`
-- Auth entity: `_entities/auth/*.test.ts(x)` (session copy, /me query, useSession, logout)
-- API instance and utilities: `_lib/api/axios-instance.test.ts`, `_lib/*.test.ts`
+- Auth entity: `_entities/auth/*.test.ts(x)` (session copy, /me query, useSession, logout, profile rules)
+- API instance, API error helpers and utilities: `_lib/api/*.test.ts`, `_lib/*.test.ts`
 - Base components and widgets: `_components/ui/*.test.tsx`, `_widgets/**/*.test.tsx`
 - Error pages: `error.test.tsx` next to each `error.tsx`
 - Route pages: `page.test.tsx` next to each `page.tsx`
@@ -206,7 +211,7 @@ A PR that changes something a doc describes updates that doc in the same PR. Bef
 
 | If the PR changes | Update |
 |---|---|
-| A token in `styles/globals.css`, a component in `app/_components/ui/`, or where a toast or an inline error goes | `DESIGN-SYSTEM.md` |
+| A token in `styles/globals.css`, a component in `app/_components/ui/`, or any screen pattern (where a toast or an error goes, the `HorizontalLayout` screens, loading and error screens, a disabled button with a tip, the widths to check) | `DESIGN-SYSTEM.md` (screen patterns go in "Padrões de tela") |
 | Folders, layer import rules (`scripts/validate-architecture.ts`, `eslint.config.mjs`), naming, or code that `ARCHITECTURE.md` shows as an example | `ARCHITECTURE.md`, and the tree and rules in this file |
 | Branches, PR title, merge method or releases (`.releaserc.json`, `.github/workflows/`, GitHub rulesets) | `CONTRIBUTING.md`, and "Git Workflow" in this file |
 | Stack, Node or pnpm version, `package.json` scripts or environment variables | `README.md`, "Commands" and "Environment Variables" in this file, and `.env.example` |

@@ -2,7 +2,7 @@
 
 import { useRef, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { login, AuthRequest, authQueries, AUTH_QUERY_KEYS } from '@/app/_entities/auth';
+import { login, reloadSession, AuthRequest, CurrentAccount } from '@/app/_entities/auth';
 
 export class SessionNotConfirmedError extends Error {
   constructor() {
@@ -12,7 +12,7 @@ export class SessionNotConfirmedError extends Error {
 }
 
 interface UseLoginOptions {
-  onSuccess?: () => void;
+  onSuccess?: (account: CurrentAccount) => void;
   onError?: (error: Error) => void;
 }
 
@@ -26,20 +26,19 @@ export function useLogin(options?: UseLoginOptions) {
   }, [options?.onSuccess, options?.onError]);
 
   return useMutation({
-    mutationFn: async (credentials: AuthRequest) => {
+    mutationFn: async (credentials: AuthRequest): Promise<CurrentAccount> => {
       await login(credentials);
-      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.me() });
-      let account;
+      let account: CurrentAccount | null;
       try {
-        account = await queryClient.fetchQuery({ ...authQueries.me(), staleTime: 0 });
+        account = await reloadSession(queryClient);
       } catch {
         throw new SessionNotConfirmedError();
       }
       if (!account) throw new SessionNotConfirmedError();
       return account;
     },
-    onSuccess: () => {
-      optionsRef.current?.onSuccess?.();
+    onSuccess: (account) => {
+      optionsRef.current?.onSuccess?.(account);
     },
     onError: (error: Error) => {
       optionsRef.current?.onError?.(error);

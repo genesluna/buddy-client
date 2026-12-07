@@ -8,7 +8,7 @@ Rota `/pet/details`. A página lê o id do pet da query e entrega para `PetDetai
 
 - `PetDetailsPage` (default, server component async), recebe `searchParams: Promise<{ id?: string | string[] }>`. Sem `id`, com um `id` que não é UUID ou com `id` repetido na query, chama `notFound()` (resposta `404`); senão renderiza `<PetDetails petId={id} />` [page.tsx:PetDetailsPage].
 - `metadata`: título `'Buddy | Detalhes do animal'` e descrição `'Detalhes do animal'` [page.tsx:metadata].
-- `_components`: [README](./_components/README.md). Galeria, card de dados, card do abrigo e skeletons da página.
+- `_components`: [README](./_components/README.md). Galeria, card de dados, botão de adoção, card do abrigo e skeletons da página.
 
 ## Invariantes
 
@@ -16,7 +16,7 @@ Rota `/pet/details`. A página lê o id do pet da query e entrega para `PetDetai
 
 ## Efeitos colaterais
 
-- Nenhum nesta página. A busca do pet acontece em `PetDetails` (ver `_components`) [page.tsx:PetDetailsPage].
+- Nenhum nesta página. A busca do pet acontece em `PetDetails`, e a leitura do `/me` (só para quem tem a cópia `buddy_session`) acontece em `AdoptionButton` (ver `_components`) [page.tsx:PetDetailsPage].
 
 ## Verificação
 

@@ -52,17 +52,20 @@ app/
 │   │   ├── index.ts
 │   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout
-│   │   ├── queries.ts      # authQueries (me: GET /auth/me)
+│   │   ├── queries.ts      # authQueries (me: GET /auth/me), reloadSession
 │   │   ├── query-keys.ts   # AUTH_QUERY_KEYS
 │   │   ├── session-copy.ts # cópia do /me no localStorage (buddy_session), nunca token
 │   │   ├── use-session.ts  # useSession
 │   │   ├── use-logout.ts
-│   │   └── profiles.ts     # isShelterOnly
+│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin
 │   ├── pet/
 │   │   ├── model.ts        # Pet, PetImage, PetPage, PetInfiniteResponse
 │   │   ├── queries.ts      # petQueries (list, detail)
 │   │   ├── mutations.ts    # vazio por enquanto
 │   │   └── query-keys.ts   # PET_QUERY_KEYS
+│   ├── profile/
+│   │   ├── model.ts        # ProfileRequest
+│   │   └── mutations.ts    # registerProfile (POST /profiles/register)
 │   ├── shelter/
 │   │   └── model.ts        # Shelter, ShelterFull
 │   ├── terms/
@@ -93,8 +96,11 @@ app/
 │   │   ├── dialog.tsx
 │   │   ├── input.tsx, input-group.tsx, textarea.tsx
 │   │   ├── checkbox.tsx, select.tsx, field.tsx, label.tsx, separator.tsx
+│   │   ├── popover.tsx
 │   │   ├── back-button.tsx
 │   │   ├── image-skeleton.tsx
+│   │   ├── screen-skeleton.tsx
+│   │   ├── retry-error.tsx
 │   │   ├── skeleton.tsx
 │   │   ├── sonner.tsx
 │   │   └── spinner.tsx
@@ -104,12 +110,14 @@ app/
 │
 ├── _lib/             # Utilitários puros e providers (sem dependências de entities)
 │   ├── api/
+│   │   ├── api-errors.ts       # hasApiFieldError(): o erro da API aponta um campo
 │   │   └── axios-instance.ts   # Axios configurado com interceptor 401
 │   ├── providers/
 │   │   └── react-query-provider.tsx
 │   ├── error-reporting.ts
 │   ├── image-hosts.json        # Hosts das fotos: lidos pelo next.config.mjs e pela isValidImageUrl()
 │   ├── safe-redirect.ts        # safeRedirectPath(): destino seguro depois do login
+│   │                           # withRedirect(): caminho com ?redirect=
 │   └── utils.ts                # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(),
 │                               # buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 │
@@ -128,6 +136,10 @@ app/
     │   ├── login/
     │   │   ├── _components/
     │   │   └── _hooks/
+    │   ├── choose-profile/
+    │   │   ├── _components/
+    │   │   ├── _hooks/
+    │   │   └── _config/
     │   ├── register/
     │   │   ├── _components/
     │   │   ├── _hooks/
@@ -540,6 +552,8 @@ import { useState } from 'react';
 import { Button } from '@/app/_components/ui/button';
 import { Field, FieldError } from '@/app/_components/ui/field';
 import { Input } from '@/app/_components/ui/input';
+import { choosesProfileAfterLogin } from '@/app/_entities/auth';
+import { withRedirect } from '@/app/_lib/safe-redirect';
 import { useLogin } from '../_hooks/use-login';
 
 const loginSchema = z.object({
@@ -571,7 +585,12 @@ export default function LoginForm({ redirectTo = '/' }: LoginFormProps) {
 
   // Fixed Portuguese messages per HTTP status: never show the backend's text.
   const { mutate: loginMutate, isPending } = useLogin({
-    onSuccess: () => router.replace(redirectTo),
+    onSuccess: (account) =>
+      router.replace(
+        choosesProfileAfterLogin(account)
+          ? withRedirect('/auth/choose-profile', redirectTo)
+          : redirectTo,
+      ),
     onError: (error) => {
       if (error instanceof AxiosError && error.response?.status === 401) {
         setApiError('Email ou senha inválidos');
@@ -636,10 +655,10 @@ export default function LoginForm({ redirectTo = '/' }: LoginFormProps) {
 
 import { useRef, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { login, AuthRequest, authQueries, AUTH_QUERY_KEYS } from '@/app/_entities/auth';
+import { login, AuthRequest, CurrentAccount, reloadSession } from '@/app/_entities/auth';
 
 interface UseLoginOptions {
-  onSuccess?: () => void;
+  onSuccess?: (account: CurrentAccount) => void;
   onError?: (error: Error) => void;
 }
 
@@ -655,18 +674,17 @@ export function useLogin(options?: UseLoginOptions) {
   return useMutation({
     mutationFn: async (credentials: AuthRequest) => {
       await login(credentials);
-      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.me() });
       let account;
       try {
-        account = await queryClient.fetchQuery({ ...authQueries.me(), staleTime: 0 });
+        account = await reloadSession(queryClient);
       } catch {
         throw new SessionNotConfirmedError();
       }
       if (!account) throw new SessionNotConfirmedError();
       return account;
     },
-    onSuccess: () => {
-      optionsRef.current?.onSuccess?.();
+    onSuccess: (account) => {
+      optionsRef.current?.onSuccess?.(account);
     },
     onError: (error: Error) => {
       optionsRef.current?.onError?.(error);
@@ -983,6 +1001,7 @@ const mockFetchMe = jest.fn();
 jest.mock('../../../_entities/auth/mutations');
 jest.mock('../../../_entities/auth/queries', () => ({
   authQueries: { me: () => ({ queryKey: ['auth', 'me'], queryFn: () => mockFetchMe() }) },
+  reloadSession: () => mockFetchMe(),
 }));
 
 const mockAuthMutations = authMutations as jest.Mocked<typeof authMutations>;
@@ -1011,7 +1030,8 @@ describe('useLogin', () => {
 
   it('fetches /me after the login and only then calls onSuccess', async () => {
     mockAuthMutations.login.mockResolvedValue({ profiles: [] });
-    mockFetchMe.mockResolvedValue({ accountId: 'a1', email: 'test@test.com', isVerified: true, profiles: [] });
+    const account = { accountId: 'a1', email: 'test@test.com', isVerified: true, profiles: [] };
+    mockFetchMe.mockResolvedValue(account);
 
     const onSuccess = jest.fn();
     const { result } = renderHook(() => useLogin({ onSuccess }), {
@@ -1025,7 +1045,7 @@ describe('useLogin', () => {
     });
 
     expect(mockFetchMe).toHaveBeenCalledTimes(1);
-    expect(onSuccess).toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith(account);
   });
 
   it('calls onError callback on failure', async () => {

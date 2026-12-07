@@ -6,13 +6,13 @@ Mutation do login. Faz o `POST /auth/login` e, em seguida, busca o `/me`, que gr
 
 ## Interface
 
-- `useLogin(options?: { onSuccess?: () => void; onError?: (error: Error) => void })`: devolve o `useMutation` do TanStack Query, com `mutationFn` que recebe `AuthRequest`. `[use-login.ts:useLogin]`
+- `useLogin(options?: { onSuccess?: (account: CurrentAccount) => void; onError?: (error: Error) => void })`: devolve o `useMutation` do TanStack Query, com `mutationFn` que recebe `AuthRequest` e devolve a conta do `/me`. O `onSuccess` recebe essa conta. `[use-login.ts:useLogin]`
 - `SessionNotConfirmedError`: erro do `onError` quando o login deu certo e o `/me` falhou ou voltou `null`. `[use-login.ts:SessionNotConfirmedError]`
 
 ## Invariantes
 
-- O `/me` roda dentro da `mutationFn`, com `fetchQuery({ ...authQueries.me(), staleTime: 0 })`: a mutation fica em `isPending` até ele responder, e o `onSuccess` do chamador só roda com a conta no cache. `[use-login.ts:useLogin]`
-- Antes de buscar, cancela um `/me` que ainda esteja rodando: ele levaria os cookies da conta anterior, e o `fetchQuery` o reaproveitaria. `[use-login.ts:useLogin]`
+- O `/me` roda dentro da `mutationFn`, com `reloadSession(queryClient)` da entidade `auth`: a mutation fica em `isPending` até ele responder, e o `onSuccess` do chamador só roda com a conta no cache. `[use-login.ts:useLogin]`
+- `reloadSession` cancela um `/me` que ainda esteja rodando antes de buscar: ele levaria os cookies da conta anterior, e a busca o reaproveitaria. `[use-login.ts:useLogin]`
 - Erro do login não busca o `/me`. `[use-login.ts:useLogin]`
 - Os callbacks do chamador ficam num `useRef` atualizado quando `onSuccess` ou `onError` mudam, para a mutation chamar sempre a versão mais recente. `[use-login.ts:useLogin]`
 

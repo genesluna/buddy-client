@@ -1,14 +1,9 @@
-import {
-  CalendarBlankIcon,
-  MapPinIcon,
-  PawPrintIcon,
-} from '@phosphor-icons/react/dist/ssr';
+import { CalendarBlankIcon, MapPinIcon } from '@phosphor-icons/react/dist/ssr';
 import { birthDateToHumanReadableAge } from '@/app/_lib/utils';
-import { Button } from '@/app/_components/ui/button';
 import Scale from '@/app/_assets/scale.svg';
 import { Pet } from '@/app/_entities/pet/model';
 import Image from 'next/image';
-import Link from 'next/link';
+import AdoptionButton from './adoption-button';
 
 interface PetDetailsCardProps {
   pet: Pet;
@@ -43,14 +38,7 @@ export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
         </div>
         <p className='text-content-300 mt-7'>{pet.description}</p>
         <div className='flex items-center justify-center'>
-          <Button asChild className='mt-7 w-72'>
-            <Link
-              href={`/pet/adoption?${new URLSearchParams({ id: pet.id })}`}
-            >
-              <PawPrintIcon size={24} />
-              Solicitar adoção
-            </Link>
-          </Button>
+          <AdoptionButton petId={pet.id} />
         </div>
       </div>
     </div>

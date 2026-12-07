@@ -1,6 +1,6 @@
 import { Skeleton } from '@/app/_components/ui/skeleton';
 
-export default function AdoptionSkeleton() {
+export default function ScreenSkeleton() {
   return (
     <div
       className='flex w-full max-w-[467px] flex-col items-center lg:items-start'

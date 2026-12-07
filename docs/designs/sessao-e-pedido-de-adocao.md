@@ -34,7 +34,7 @@ A API decide quem está logado. O front guarda a cópia para não perguntar nada
 ## Goals
 
 *   Recarregar a página não tira a sessão de quem está logado, com qualquer `description` e qualquer `profileType` que a API mande.
-*   Visitante sem cópia guardada não faz nenhum pedido de sessão: zero pedidos ao `/me` e ao refresh, e console sem erro. Pessoa logada faz no máximo um `/me` por carga do site (abrir ou recarregar a aba), na primeira tela que usa a sessão (hoje, só a adoção), fora o `/me` que o login busca.
+*   Visitante sem cópia guardada não faz nenhum pedido de sessão: zero pedidos ao `/me` e ao refresh, e console sem erro. Pessoa logada faz no máximo um `/me` por carga do site (abrir ou recarregar a aba), na primeira tela que usa a sessão (a adoção e, desde a [escolha do tipo de perfil](escolha-do-tipo-de-perfil.md), o detalhe do pet), fora o `/me` que o login busca.
 *   `localStorage` bloqueado não derruba nenhuma página.
 *   Senha errada no login mostra o erro do login, sem refresh e sem logout.
 *   Só uma resposta da API apaga a cópia: o `/me` com 401 ou 403, ou o logout. Uma falha do refresh por 429, erro do servidor ou falta de rede devolve o erro e mantém a sessão.
@@ -49,9 +49,9 @@ A API decide quem está logado. O front guarda a cópia para não perguntar nada
 ## Non-Goals
 
 *   Enviar o pedido de adoção. A rota não existe no back-end. As regras de quem pode pedir estão registradas para o back-end na [hywenklis/buddy-api#435](https://github.com/hywenklis/buddy-api/issues/435); ver "Riscos e mitigações".
-*   Botão "Solicitar adoção" desligado com dica para a conta só de abrigo. Vai para o PR 9b, junto com a escolha do tipo de perfil, quando o front passar a criar essa conta. Até lá, a página de adoção explica o caso.
+*   Botão "Solicitar adoção" desligado com dica para a conta só de abrigo. Foi feito no PR 9b, junto com a escolha do tipo de perfil ([escolha-do-tipo-de-perfil.md](escolha-do-tipo-de-perfil.md)), quando o front passou a criar essa conta.
 *   Fim de sessão nas caches do `QueryClient`. Nenhuma consulta deste PR precisa de sessão além do `/me`. O mecanismo entra com a primeira consulta privada.
-*   Menu do usuário e botão de sair (PR 10). A tela de abrigo oferece só "Voltar para <pet>".
+*   Menu do usuário e botão de sair (PR 10). A tela de abrigo oferece só "Voltar para <pet>" (o PR 9b acrescenta "Criar perfil de adotante").
 *   `middleware.ts`. Nenhuma página tem dado que só quem está logado pode ver.
 *   Levar o destino pelo cadastro e pelo "esqueci a senha". Nesses caminhos, a volta ao pet se perde.
 *   Assuntos levantados no brainstorm e adiados: formulário de contato, prova de aceite dos termos com versão e IP, repassar o IP real do visitante pelo proxy.
@@ -83,9 +83,9 @@ A API decide quem está logado. O front guarda a cópia para não perguntar nada
 
 ### CUJ 4: conta só de abrigo abre o link de adoção
 
-*   **Given**: uma conta logada com perfil `SHELTER` e sem `USER` (hoje criada só pela API).
+*   **Given**: uma conta logada com perfil `SHELTER` e sem `USER` (criada pela API ou, desde o PR 9b, pela escolha do tipo de perfil no site).
 *   **When**: a pessoa abre o link de adoção de um pet.
-*   **Then**: a página mostra "Perfis de abrigo não pedem adoção", "Para adotar, entre com uma conta pessoal." e "Voltar para <pet>".
+*   **Then**: a página mostra "Perfis de abrigo não pedem adoção", "Para adotar, crie também um perfil de adotante nesta conta.", "Criar perfil de adotante" e "Voltar para <pet>".
 
 ### CUJ 5: recarregar a página logado
 
@@ -228,7 +228,7 @@ Textos (a conferir na tela com um pet macho, uma fêmea e um sem nome):
 | --- | --- | --- | --- |
 | `sign-in` | Entre para pedir a adoção do Thor / da Mel / deste pet | Para pedir uma adoção, você precisa entrar na sua conta. Assim o abrigo sabe quem está pedindo e consegue falar com você. | Entrar |
 | `verify-email` | Confirme seu email | Enviamos um link para <email>. Abra o link e volte aqui para pedir a adoção do Thor / da Mel / deste pet. | Enviar novo link |
-| `shelter` | Perfis de abrigo não pedem adoção | Para adotar, entre com uma conta pessoal. | Voltar para o Thor / a Mel / o pet |
+| `shelter` | Perfis de abrigo não pedem adoção | Para adotar, crie também um perfil de adotante nesta conta. | Criar perfil de adotante (leva à escolha do tipo de perfil) e Voltar para o Thor / a Mel / o pet |
 | `coming-soon` | Adoção do Thor / da Mel / deste pet | O pedido de adoção pelo site ainda não está disponível. Quando estiver, ele vai ficar nesta página. | Voltar para o Thor / a Mel / o pet |
 | `pet-error` | Não conseguimos carregar este pet | Pode ser a conexão ou uma falha nossa. Tente de novo em instantes. | Tentar novamente |
 | `session-error` | Não conseguimos confirmar a sua conta | Pode ser a conexão ou uma falha nossa. Tente de novo em instantes. | Tentar novamente |
@@ -243,7 +243,7 @@ Textos (a conferir na tela com um pet macho, uma fêmea e um sem nome):
 
 ### Detalhe do pet
 
-O link "Solicitar adoção" leva só o `id`. O botão desligado com dica para a conta só de abrigo fica para o PR 9b.
+O link "Solicitar adoção" leva só o `id`. Desde o PR 9b, a conta só de abrigo vê o botão desligado com dica ([escolha-do-tipo-de-perfil.md](escolha-do-tipo-de-perfil.md)).
 
 --------------------------------------------------------------------------------
 
@@ -288,14 +288,14 @@ O link "Solicitar adoção" leva só o `id`. O botão desligado com dica para a 
 ### Alternativa G: botão desligado com dica no detalhe, já neste PR
 
 *   **Pros**: a conta só de abrigo vê o motivo no próprio botão.
-*   **Cons**: o front ainda não cria essa conta; pede um componente novo (`Popover`), regras de mouse, toque, teclado e foco, um texto escondido para o leitor de tela e uma virada do botão depois da hidratação.
-*   **Reason for Rejection**: Rejected by author (adiado): entra no PR 9b, junto com a escolha "abrigo". Até lá, a página de adoção explica o caso.
+*   **Cons**: o front ainda não cria essa conta; pede um componente novo (`Popover`), regras de mouse, toque, teclado e foco, um texto escondido para o leitor de tela e uma troca do botão quando o `/me` responde. Não há aviso de hidratação: o detalhe mostra o esqueleto até o pet chegar, então o botão nunca sai no HTML do servidor.
+*   **Reason for Rejection**: Rejected by author (adiado): entrou no PR 9b, junto com a escolha "abrigo" ([escolha-do-tipo-de-perfil.md](escolha-do-tipo-de-perfil.md)).
 
 ### Alternativa H: "Entrar com outra conta" na tela de abrigo
 
 *   **Pros**: dá uma saída para quem entrou com a conta errada.
 *   **Cons**: precisa do fluxo de sair, que só chega com o menu do usuário.
-*   **Reason for Rejection**: Rejected by author: fica só "Voltar para <pet>" até o PR 10.
+*   **Reason for Rejection**: Rejected by author: fica só "Voltar para <pet>". Desde o PR 9b, o aviso também tem "Criar perfil de adotante" ([escolha-do-tipo-de-perfil.md](escolha-do-tipo-de-perfil.md)).
 
 ### Alternativa I: botão "Criar conta" na tela sem login
 
@@ -364,8 +364,6 @@ O link "Solicitar adoção" leva só o `id`. O botão desligado com dica para a 
 
 ## Future Improvements
 
-*   **Botão desligado com dica para a conta só de abrigo** (PR 9b): `Popover` sem foco automático ao abrir pelo mouse, `border border-border`, sem animação.
-*   **Escolha do tipo de perfil** (PR 9b), depois do primeiro login.
 *   **Tela na hora pela cópia** (PR 10): o menu do usuário usa a cópia como dado provisório, com o cuidado da hidratação.
 *   **Fim de sessão nas caches do `QueryClient`**, com a primeira consulta privada.
 *   **Menu do usuário e botão de sair** (PR 10). A tela de abrigo pode ganhar "Entrar com outra conta".

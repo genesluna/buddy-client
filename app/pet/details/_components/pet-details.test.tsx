@@ -59,6 +59,7 @@ describe('PetDetails', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    localStorage.clear();
     mock = new MockAdapter(api);
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     window.scrollTo = jest.fn();
@@ -68,6 +69,7 @@ describe('PetDetails', () => {
     jest.restoreAllMocks();
     mock.restore();
     queryClient.clear();
+    localStorage.clear();
   });
 
   function renderDetails() {
@@ -95,6 +97,25 @@ describe('PetDetails', () => {
       'href',
       `/pet/adoption?id=${PET_ID}`
     );
+  });
+
+  it('disables the adoption request for a shelter-only account', async () => {
+    const shelterOnly = {
+      accountId: 'acc-1',
+      email: 'abrigo@example.com',
+      isVerified: true,
+      profiles: [{ name: 'Abrigo', description: null, profileType: 'SHELTER' }],
+    };
+    localStorage.setItem('buddy_session', JSON.stringify(shelterOnly));
+    mock.onGet('/auth/me').reply(200, shelterOnly);
+    mock.onGet('/pets').reply(200, { _embedded: { pets: [pet] } });
+    renderDetails();
+
+    expect(await screen.findByRole('button', { name: 'Solicitar adoção' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    expect(screen.queryByRole('link', { name: 'Solicitar adoção' })).not.toBeInTheDocument();
   });
 
   it('keeps the loaded pet on screen when a background refetch fails', async () => {

@@ -228,10 +228,10 @@ describe('AdoptionGate', () => {
       const user = userEvent.setup();
       renderGate();
 
-      await user.click(await screen.findByRole('button', { name: /Enviar novo link/ }));
+      await user.click(await screen.findByRole('button', { name: 'Enviar novo link' }));
 
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: /Enviar novo link/ })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Enviar novo link' })).toBeDisabled()
       );
       expect(JSON.parse(mock.history.post[0].data)).toEqual({ email: 'fulano@example.com' });
 
@@ -242,7 +242,7 @@ describe('AdoptionGate', () => {
           id: 'adoption-resend-verification',
         })
       );
-      expect(screen.getByRole('button', { name: /Enviar novo link/ })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Enviar novo link' })).toBeEnabled();
     });
 
     it.each([
@@ -259,32 +259,51 @@ describe('AdoptionGate', () => {
       const user = userEvent.setup();
       renderGate();
 
-      await user.click(await screen.findByRole('button', { name: /Enviar novo link/ }));
+      await user.click(await screen.findByRole('button', { name: 'Enviar novo link' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
 
-      await user.click(screen.getByRole('button', { name: /Enviar novo link/ }));
+      await user.click(screen.getByRole('button', { name: 'Enviar novo link' }));
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 
   describe('shelter', () => {
+    const shelterOnly = makeAccount({
+      profiles: [{ name: 'Abrigo', description: null, profileType: 'SHELTER' }],
+    });
+
     it.each([
       [makePet(), 'Voltar para o Thor'],
       [makePet({ name: 'Mel', gender: 'Fêmea' }), 'Voltar para a Mel'],
       [makePet({ name: '' }), 'Voltar para o pet'],
     ])('shows the shelter message for %#', async (pet, back) => {
-      loggedIn(makeAccount({ profiles: [{ name: 'Abrigo', description: null, profileType: 'SHELTER' }] }));
+      loggedIn(shelterOnly);
       replyPet(pet);
       renderGate();
 
       expect(
         await screen.findByRole('heading', { name: 'Perfis de abrigo não pedem adoção' })
       ).toBeInTheDocument();
-      expect(screen.getByText('Para adotar, entre com uma conta pessoal.')).toBeInTheDocument();
+      expect(
+        screen.getByText('Para adotar, crie também um perfil de adotante nesta conta.')
+      ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: back })).toHaveAttribute(
         'href',
         `/pet/details?id=${PET_ID}`
       );
+    });
+
+    it('links "Criar perfil de adotante" to the profile choice with the encoded adoption page and replace', async () => {
+      loggedIn(shelterOnly);
+      replyPet(makePet());
+      renderGate();
+
+      const link = await screen.findByRole('link', { name: 'Criar perfil de adotante' });
+      expect(link).toHaveAttribute(
+        'href',
+        `/auth/choose-profile?redirect=%2Fpet%2Fadoption%3Fid%3D${PET_ID}`
+      );
+      expect(link).toHaveAttribute('data-replace', 'true');
     });
   });
 

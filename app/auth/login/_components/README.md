@@ -21,7 +21,7 @@ Formulário da tela de login. Valida email e senha no cliente, envia pela mutati
 ## Efeitos colaterais
 
 - Envia as credenciais pela mutation de `useLogin`, que faz `POST /auth/login`. `[login-form.tsx:handleLogin]`
-- No sucesso (login e `/me` com dados), troca a página por `redirectTo` com `router.replace`: o login sai do histórico. `[login-form.tsx:LoginForm]`
+- No sucesso (login e `/me` com dados), troca a página com `router.replace`, e o login sai do histórico. A conta com email confirmado e sem perfil (`choosesProfileAfterLogin`) vai para `withRedirect('/auth/choose-profile', redirectTo)`, que leva o alvo codificado em `?redirect=`; qualquer outra conta vai para `redirectTo`. `[login-form.tsx:LoginForm]`
 - "Esqueci a senha" navega para `/auth/forgot-password` e "Criar conta" para `/auth/register`. `[login-form.tsx:LoginForm]`
 
 ## Verificação

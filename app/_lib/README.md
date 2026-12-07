@@ -14,6 +14,7 @@ Funções puras de apoio, o relatório de erros, o cliente HTTP e o provider do 
 - `image-hosts.json`: lista (export default do JSON) com os nomes de host das fotos. Lida pelo [`next.config.mjs`](../../next.config.mjs) (`images.remotePatterns`) e pela `isValidImageUrl`. [image-hosts.json]
 - `pickPetFilters(searchParams)`: tira `species`, `gender`, `ageRange` e `weightRange` dos parâmetros da URL do Next, pegando o primeiro valor quando vem array. [utils.ts:pickPetFilters]
 - `safeRedirectPath(raw)`: destino seguro para depois do login. Aceita só texto que comece com `/`; interpreta com `new URL(raw, 'http://buddy.local')` e exige a mesma origem, um `pathname` que comece com uma `/` só (nunca `//`) e fora de `/auth/`. Devolve `pathname + search + hash`; qualquer outra entrada vira `/`. Roda no servidor e no navegador. [safe-redirect.ts:safeRedirectPath]
+- `withRedirect(path, target)`: `path?redirect=<target codificado>`, com `URLSearchParams`. Todo link com `?redirect=` usa esta função. [safe-redirect.ts:withRedirect]
 - `reportError(error, context)`: em desenvolvimento, escreve no console um erro com `source`, `digest` opcional e quaisquer outros campos (por exemplo `message` e `status`, usados pelo `useLogout`). [error-reporting.ts:reportError]
 - `api`: [README](./api/README.md). Instância do axios com refresh de sessão no 401.
 - `providers`: [README](./providers/README.md). Provider do TanStack Query.
@@ -32,5 +33,5 @@ Funções puras de apoio, o relatório de erros, o cliente HTTP e o provider do 
 
 ## Verificação
 
-- Testes em `utils.test.ts`, `safe-redirect.test.ts`, `error-reporting.test.ts` e `api/axios-instance.test.ts`.
+- Testes em `utils.test.ts`, `safe-redirect.test.ts`, `error-reporting.test.ts`, `api/axios-instance.test.ts` e `api/api-errors.test.ts`.
 - Rodar: `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_lib`

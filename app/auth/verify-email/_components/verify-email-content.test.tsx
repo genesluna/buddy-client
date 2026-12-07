@@ -7,12 +7,12 @@ import { AxiosError } from 'axios';
 
 jest.mock('../../../_entities/account/mutations');
 
-const mockPush = jest.fn();
+const mockReplace = jest.fn();
 const mockGet = jest.fn();
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
-    push: mockPush,
+    replace: mockReplace,
   }),
   useSearchParams: () => ({
     get: mockGet,
@@ -151,7 +151,7 @@ describe('VerifyEmailContent', () => {
     });
   });
 
-  it('navigates to login when clicking button after success', async () => {
+  it('replaces the page with login when clicking the button after success', async () => {
     mockGet.mockReturnValue('valid-token-123');
     mockAccountMutations.confirmEmailVerification.mockResolvedValue(undefined);
 
@@ -165,10 +165,10 @@ describe('VerifyEmailContent', () => {
     const loginButton = screen.getByRole('button', { name: 'Ir para login' });
     await user.click(loginButton);
 
-    expect(mockPush).toHaveBeenCalledWith('/auth/login');
+    expect(mockReplace).toHaveBeenCalledWith('/auth/login');
   });
 
-  it('navigates to login when clicking button after error', async () => {
+  it('replaces the page with login when clicking the button after error', async () => {
     mockGet.mockReturnValue(null);
 
     const user = userEvent.setup();
@@ -181,7 +181,7 @@ describe('VerifyEmailContent', () => {
     const loginButton = screen.getByRole('button', { name: 'Ir para login' });
     await user.click(loginButton);
 
-    expect(mockPush).toHaveBeenCalledWith('/auth/login');
+    expect(mockReplace).toHaveBeenCalledWith('/auth/login');
   });
 
   it('calls confirmEmailVerification with correct token', async () => {
