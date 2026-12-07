@@ -2,46 +2,45 @@
 
 ## Visão geral
 
-Login, logout e o estado de quem está logado. O token fica em cookies httpOnly que o back-end grava; o front guarda só os perfis do usuário no `localStorage`, para a tela saber quem está logado. O `AuthProvider` é montado em `app/layout.tsx`, dentro do `ReactQueryProvider`.
+Login, logout e quem está logado. Quem diz quem está logado é a API, pelo `GET /auth/me`. Os tokens ficam em cookies httpOnly que o back-end grava. O `localStorage` guarda só uma cópia do corpo do `/me` (nunca token), e ela serve para uma coisa: sem cópia, o front não chama o `/me`.
 
 ## Interface
 
-- `AuthRequest`, `AuthResponse`, `ProfileResponse`: corpos do login. `AuthResponse` traz só `profiles`. [model.ts:AuthResponse]
-- `ProfileType`: `'SHELTER' | 'ADOPTER' | 'ADMIN'`. [model.ts:ProfileType]
+- `AuthRequest`, `AuthResponse`: corpos do login. `AuthResponse` traz só `profiles`. [model.ts:AuthResponse]
+- `ProfileResponse`: `name`, `description` (`string | null`) e `profileType`. [model.ts:ProfileResponse]
+- `ProfileType`: `'USER' | 'SHELTER'` (o `/me` deixa os perfis `ADMIN` de fora). [model.ts:ProfileType]
+- `CurrentAccount`: corpo do `/me`, com `accountId`, `email`, `isVerified` e `profiles`. [model.ts:CurrentAccount]
 - `login(credentials)`: `POST /auth/login`, devolve `AuthResponse`. [mutations.ts:login]
 - `logout()`: `POST /auth/logout`. [mutations.ts:logout]
-- `AuthProvider`: contexto com `user`, `isAuthenticated`, `isLoading`, `storageError`, `setAuthUser`, `clearAuthState` e `clearStorageError`. [auth-context.tsx:AuthProvider]
-- `AuthContextValue`: tipo do valor do contexto, que o `useAuth` devolve. [auth-context.tsx:AuthContextValue]
-- `AuthContext`, `AuthUser` (igual a `StoredUser`). [auth-context.tsx:AuthContext] [auth-context.tsx:AuthUser]
-- `useAuth()`: lê o contexto. [use-auth.ts:useAuth]
-- `useLogout({ redirectTo, onError })`: `useMutation` que chama `logout`. [use-logout.ts:useLogout]
-- `StoredUser`, `GetStoredUserResult`, `UserStorageError`: tipos e erro do armazenamento local. [user-storage.ts:StoredUser] [user-storage.ts:UserStorageError]
-- `getStoredUser`, `saveUser`, `clearStoredUser` existem em `user-storage.ts`, mas `index.ts` não os reexporta; só o `AuthProvider` os usa. [user-storage.ts:getStoredUser] [index.ts]
+- `authQueries.me()`: `queryOptions` do `/me`, chave `['auth', 'me']`, `retry: false`, `staleTime: Infinity`, `gcTime: Infinity`. Devolve `CurrentAccount`, ou `null` quando a API responde `401` ou `403`. [queries.ts:authQueries]
+- `AUTH_QUERY_KEYS`: `all` e `me()`. [query-keys.ts:AUTH_QUERY_KEYS]
+- `useSession()`: devolve `{ status, account, refetch }`. Tipos `Session` e `SessionStatus`. O `status` é, nesta ordem: `unknown` no servidor e na hidratação; `authenticated` com conta no cache do `/me`; `anonymous` com `null` no cache ou sem cópia; `error` com cópia e o `/me` em erro; `unknown` com cópia e o `/me` carregando. [use-session.ts:useSession]
+- `useLogout({ redirectTo, onError })`: `useMutation` que chama `logout` e encerra a sessão no front. [use-logout.ts:useLogout]
+- `isShelterOnly(account)`: `true` quando a conta tem perfil `SHELTER` e não tem `USER`. [profiles.ts:isShelterOnly]
+- A cópia (`session-copy.ts`) não sai pelo `index.ts`: só o `/me`, o `useSession` e o `useLogout` a usam. [session-copy.ts]
 
 ## Invariantes
 
-- `useAuth` lança `Error('useAuth must be used within an AuthProvider')` fora do provider. [use-auth.ts:useAuth]
-- `isAuthenticated` é só `!!user`, e `user` vem do `localStorage`. Não é prova de sessão válida: quem decide é o back-end, pelos cookies. [auth-context.tsx:AuthProvider]
-- `isLoading` começa `true` e vira `false` depois da primeira leitura do `localStorage`, num `useEffect`. No servidor e no primeiro render, `user` é sempre `null`. [auth-context.tsx:AuthProvider]
-- `setAuthUser` guarda só `profiles` da resposta. Se o `localStorage` falhar, o usuário fica logado em memória e `storageError` recebe o erro. [auth-context.tsx:setAuthUser]
-- `clearAuthState` cancela todas as queries e remove do cache as de chave textual, exceto as cujo primeiro elemento é exatamente `'pets'` (`PET_PUBLIC_QUERY_KEYS`; uma chave `['petsFavoritos']` é removida). Uma query nova que seja pública precisa entrar nessa lista para sobreviver ao logout. [auth-context.tsx:clearAuthState] [auth-context.tsx:PUBLIC_QUERY_KEYS]
-- O provider escuta o evento `auth:logout` na `window` e chama `clearAuthState`. Quem dispara é o interceptor de `app/_lib/api` quando o refresh falha. [auth-context.tsx:AuthProvider]
-- Logout à prova de falha: `useLogout` limpa o estado local e redireciona tanto no sucesso quanto no erro da API. No erro, também chama `reportError` e o `onError` de quem usa. [use-logout.ts:useLogout]
+- A cópia nunca é a verdade. Ela só liga a consulta do `/me` no `useSession` (`enabled` com cópia): sem cópia e sem dado no cache, o `useSession` não faz nenhum pedido. O login busca o `/me` por conta própria, logo depois do `POST /auth/login`. [use-session.ts:useSession]
+- Só uma resposta da API apaga uma cópia válida: o `/me` com `401` ou `403` (vira `null`) e o logout (no sucesso e no erro, que também põe `null` no `/me`). Outro erro do `/me` sobe para a consulta (`status: 'error'`) e não toca a cópia. Um `/me` cancelado também não toca a cópia, e a consulta volta ao estado de antes da busca. [queries.ts:fetchMe] [use-logout.ts:useLogout]
+- O `/me` usa o sinal de cancelamento da consulta, e o logout cancela um `/me` em andamento antes de apagar a cópia: uma resposta atrasada, com os cookies antigos, não grava a cópia de novo. [queries.ts:authQueries] [use-logout.ts:useLogout]
+- O `/me` roda uma vez por carga do site (`staleTime` e `gcTime` `Infinity`: o dado não vence nem sai do cache quando a tela que o usa fecha). Na volta à aba, busca de novo só quando a conta não confirmou o email. O login busca de novo de propósito. [queries.ts:authQueries]
+- No servidor e na hidratação, `useSession` devolve `unknown`: o valor do servidor da cópia é uma constante, então o HTML e o primeiro render do navegador saem iguais. [session-copy.ts:getSessionCopyServerSnapshot]
+- O cache do `/me` vem antes da cópia: com dado no cache, a sessão é `authenticated` mesmo sem cópia; com `null`, `anonymous`. [use-session.ts:useSession]
+- A leitura da cópia é tolerante: basta um objeto com `accountId` em texto e `profiles` em lista. Entradas de `profiles` que não são objeto são descartadas; `description` `null` e `profileType` desconhecido ficam. Enquanto o texto guardado não muda, a leitura devolve o mesmo objeto (o `useSyncExternalStore` exige). [session-copy.ts:getSessionCopySnapshot]
+- Nenhuma leitura, escrita ou remoção do `localStorage` lança erro. Armazenamento bloqueado conta como sem cópia. [session-copy.ts]
+- A cópia não escuta outras abas (sem evento `storage`): cada aba lê ao montar. Gravar e apagar avisam os ouvintes da mesma aba. [session-copy.ts:subscribeSessionCopy]
 - `useLogout` guarda as opções num `ref`, então o `onError` e o `redirectTo` usados são os do último render. [use-logout.ts:optionsRef]
-- O dado lido do `localStorage` passa por validação: `profiles` precisa ser array, e cada perfil precisa de `name` não vazio, `description` texto e `profileType` válido. Dado inválido ou JSON quebrado é apagado e volta como `error`. [user-storage.ts:isValidStoredUser] [user-storage.ts:isProfileResponse]
-- Fora do navegador, `getStoredUser` devolve `{ data: null }`, `saveUser` devolve falha e `clearStoredUser` não faz nada. [user-storage.ts:isClient]
-- Se `ProfileResponse` ganhar campo obrigatório, `isProfileResponse` precisa ser atualizado junto, ou dado salvo continua passando sem ele. [user-storage.ts:isProfileResponse]
 
 ## Efeitos colaterais
 
-- Rede: `POST /auth/login` e `POST /auth/logout` pela instância `api`. [mutations.ts:login] [mutations.ts:logout]
-- `localStorage`, chave `buddy_user`: lido na montagem do provider, gravado em `setAuthUser`, apagado em `clearAuthState` e quando o dado lido é inválido. [user-storage.ts:USER_STORAGE_KEY]
-- Cache do React Query: `clearAuthState` chama `cancelQueries` e `removeQueries`. [auth-context.tsx:clearAuthState]
-- Listener `auth:logout` na `window`, removido na desmontagem. [auth-context.tsx:AuthProvider]
+- Rede: `POST /auth/login`, `POST /auth/logout` e `GET /auth/me` pela instância `api`. [mutations.ts:login] [mutations.ts:logout] [queries.ts:fetchMe]
+- `localStorage`, chave `buddy_session`: gravada pelo `/me` com `200`, apagada pelo `/me` com `401` ou `403` e pelo logout. Uma vez por carga, na primeira inscrição do `useSession`, a limpeza apaga a chave antiga `buddy_user` e uma `buddy_session` que não dá para ler; depois disso, um dado ilegível só é lido como sem cópia. [session-copy.ts:cleanUpOnce]
+- Cache do React Query: `useLogout` cancela o `/me` em andamento e põe `null` em `['auth', 'me']`. [use-logout.ts:useLogout]
 - Navegação: `router.push(redirectTo)` depois do logout, se `redirectTo` vier. [use-logout.ts:useLogout]
-- `console.error` só com `NODE_ENV === 'development'`, quando a leitura do `localStorage` falha ou o JSON salvo está quebrado. [user-storage.ts:isDevelopment]
+- `reportError` quando o logout falha na API. [use-logout.ts:useLogout]
 
 ## Verificação
 
-- Testes em `auth-context.test.tsx`, `mutations.test.ts`, `use-auth.test.ts`, `use-logout.test.tsx` e `user-storage.test.ts`.
+- Testes em `mutations.test.ts`, `queries.test.ts`, `session-copy.test.ts`, `profiles.test.ts`, `use-session.test.tsx` e `use-logout.test.tsx`.
 - Rodar: `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/_entities/auth`

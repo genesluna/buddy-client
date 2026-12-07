@@ -2,17 +2,18 @@
 
 ## Visão geral
 
-Rota `/auth/login`. Página de servidor que mostra o título "Bem-vindo" e o `LoginForm` dentro do `HorizontalLayout`.
+Rota `/auth/login`. Página de servidor que mostra o título "Bem-vindo", o subtítulo "Acesse a sua conta" e o `LoginForm` dentro do `HorizontalLayout`. Lê o destino de depois do login em `?redirect=`.
 
 ## Interface
 
-- `LoginPage` (export default): página do App Router. `[page.tsx:LoginPage]`
+- `LoginPage` (export default): página do App Router. Passa ao formulário `redirectTo = safeRedirectPath(redirect)`. `[page.tsx:LoginPage]`
 - `_components`: [README](./_components/README.md). Formulário de login com validação e mensagens de erro da API.
-- `_hooks`: [README](./_hooks/README.md). Mutation `useLogin` que grava o usuário no contexto de auth.
+- `_hooks`: [README](./_hooks/README.md). Mutation `useLogin`: login e, em seguida, o `/me`.
 
 ## Invariantes
 
 - `page.tsx` não tem `'use client'`. A parte interativa fica em `LoginForm`. `[page.tsx:LoginPage]`
+- O destino passa sempre por `safeRedirectPath` de `app/_lib`: só caminho do próprio site e fora de `/auth/`; o resto vira `/`. `[page.tsx:LoginPage]`
 
 ## Efeitos colaterais
 
@@ -20,6 +21,6 @@ Rota `/auth/login`. Página de servidor que mostra o título "Bem-vindo" e o `Lo
 
 ## Verificação
 
-- `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/auth/login` (roda os testes das subpastas; `page.tsx` não tem teste próprio).
+- `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test app/auth/login` (testes em `page.test.tsx` e nas subpastas).
 - `pnpm lint`
 - `pnpm validate:architecture`

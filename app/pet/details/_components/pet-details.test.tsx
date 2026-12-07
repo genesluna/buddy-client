@@ -87,6 +87,16 @@ describe('PetDetails', () => {
     expect(await screen.findByRole('heading', { name: 'Lupita' })).toBeInTheDocument();
   });
 
+  it('links the adoption request with only the pet id', async () => {
+    mock.onGet('/pets').reply(200, { _embedded: { pets: [pet] } });
+    renderDetails();
+
+    expect(await screen.findByRole('link', { name: 'Solicitar adoção' })).toHaveAttribute(
+      'href',
+      `/pet/adoption?id=${PET_ID}`
+    );
+  });
+
   it('keeps the loaded pet on screen when a background refetch fails', async () => {
     mock.onGet('/pets').replyOnce(200, { _embedded: { pets: [pet] } });
     renderDetails();

@@ -40,6 +40,7 @@ This repository uses the [Elephant-Goldfish Model](https://github.com/google/ele
 - Only a person can start an EGM skill (they set `disable-model-invocation`). When a code task has no design in `docs/designs/`, stop and ask the user to run the matching command. Do not write the design by hand instead.
 - Every time you ask the user to run an EGM skill, at any step, hand over the command ready to paste, with the text that moment needs. For `/egm:egm-brainstorm` and `/egm:egm-lite`: the goal, the files and folders in scope, the decisions already made, what is out of scope, and the design path `docs/designs/<topic>.md`. For `/egm:egm-review`: the design path and the list of context files. For `/egm:egm-resolve` and `/egm:egm-drift-report`: the report or folder path.
 - Briefs, drafts and review reports stay in the gitignored artifact directory below. Only the final design goes to `docs/designs/`.
+- Name a design after the part of the app it describes, in Portuguese kebab-case with the words a user would use (`recuperacao-de-senha.md`, not `esqueci-a-senha-pr7.md` or `pet-queries.md`). No PR number, branch name or technical jargon in the name. Every new design gets a row in the index in `docs/designs/README.md`. The full rule is in that README.
 - When the code stops matching a design, update the design in the same PR.
 - At the end of every PR that needed an EGM step, after every review and right before the push (a review can still change the code and make the report stale), ask the user to run `/egm:egm-drift-report` over that PR's design and the `README.md` of every folder the PR touched (give the command ready to paste, with those paths). When the README or design is wrong, fix it in the same PR. When the code is wrong, fix it or add it to `KNOWN-ISSUES.md`.
 - Each folder with code has a `README.md` contract (interface, invariants, side effects), first written with `/egm:egm-bootstrap`. A PR that changes one of those updates that README. Invariants list only behaviour other code relies on. Wrong behaviour never goes there.
@@ -79,12 +80,14 @@ app/
 │   │   ├── model.ts     # AccountRequest, ConfirmEmailRequest, ResendVerificationRequest, ForgotPasswordRequest, ResetPasswordRequest
 │   │   └── mutations.ts # registerAccount, requestEmailVerification, confirmEmailVerification, requestPasswordReset, resetPassword
 │   ├── auth/
-│   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType
+│   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout API operations
-│   │   ├── auth-context.tsx # React Context for auth state
-│   │   ├── use-auth.ts     # useAuth hook
+│   │   ├── queries.ts      # authQueries.me(): GET /auth/me, the source of truth for the session
+│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS constants
+│   │   ├── session-copy.ts # Copy of the /me body in localStorage (buddy_session), never a token
+│   │   ├── use-session.ts  # useSession hook
 │   │   ├── use-logout.ts   # useLogout hook
-│   │   └── user-storage.ts # localStorage management for user data
+│   │   └── profiles.ts     # isShelterOnly
 │   ├── pet/
 │   │   ├── model.ts     # Pet, PetImage, PetPage, PetInfiniteResponse interfaces
 │   │   ├── queries.ts   # petQueries: queryOptions for the list and the detail
@@ -117,6 +120,7 @@ app/
 │   │   └── react-query-provider.tsx  # TanStack Query setup
 │   ├── error-reporting.ts  # Error reporting utility
 │   ├── image-hosts.json  # Photo hosts, read by next.config.mjs (remotePatterns) and isValidImageUrl()
+│   ├── safe-redirect.ts  # safeRedirectPath(): same-site destination after login
 │   └── utils.ts       # cn(), calculateAgeFromBirthDate(), birthDateToHumanReadableAge(), buildSearchParamsPath(), isValidImageUrl(), pickPetFilters()
 ├── _types/           # Shared TypeScript types
 ├── _assets/          # Static assets (images, SVGs)
@@ -124,9 +128,9 @@ app/
 └── [feature]/        # Layer 4: Feature routes (UI, pages, flow orchestration)
     ├── pet/
     │   ├── _components/   # Feature-specific UI components
-    │   ├── _config/       # Feature config (filter-options)
+    │   ├── _config/       # Feature config (filter-options; adoption/_config has the adoption states)
     │   ├── details/       # Pet detail page
-    │   └── adoption/      # Pet adoption form
+    │   └── adoption/      # Adoption page: needs login, shows a notice per account state
     ├── auth/              # UI pages and user flows (uses _entities/auth for API)
     │   ├── login/         # Login page with _components/, _hooks/
     │   ├── register/      # Registration page with _components/, _hooks/, _config/
@@ -187,14 +191,14 @@ Tests need `NEXT_PUBLIC_API_URL`, and Jest does not read `.env.local` (Next skip
 
 **Test Locations**:
 - Entity data functions: `_entities/*/mutations.test.ts`, `_entities/*/queries.test.ts`
-- Auth entity: `_entities/auth/*.test.ts` (context, hooks, storage)
+- Auth entity: `_entities/auth/*.test.ts(x)` (session copy, /me query, useSession, logout)
 - API instance and utilities: `_lib/api/axios-instance.test.ts`, `_lib/*.test.ts`
 - Base components and widgets: `_components/ui/*.test.tsx`, `_widgets/**/*.test.tsx`
 - Error pages: `error.test.tsx` next to each `error.tsx`
 - Route pages: `page.test.tsx` next to each `page.tsx`
 - Feature components: `[feature]/_components/*.test.tsx`
 - Feature hooks: `[feature]/_hooks/*.test.tsx`
-- Validation schemas: `[feature]/_config/*.test.ts`
+- Validation schemas and pure rules: `[feature]/_config/*.test.ts` (for example `pet/adoption/_config`)
 
 ## Keeping the docs current
 

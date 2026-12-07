@@ -1,5 +1,4 @@
 import ReactQueryProvider from '@/app/_lib/providers/react-query-provider';
-import { AuthProvider } from '@/app/_entities/auth';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Poppins as FontSans } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
@@ -38,11 +37,9 @@ export default function RootLayout({
         )}
       >
         <ReactQueryProvider>
-          <AuthProvider>
-            {children}
-            <Toaster position='bottom-right' />
-            <SpeedInsights />
-          </AuthProvider>
+          {children}
+          <Toaster position='bottom-right' />
+          <SpeedInsights />
         </ReactQueryProvider>
       </body>
     </html>

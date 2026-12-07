@@ -8,5 +8,3 @@ export const PET_QUERY_KEYS = {
   details: () => [...PET_QUERY_KEYS.all, 'detail'] as const,
   detail: (id: string) => [...PET_QUERY_KEYS.all, 'detail', id] as const,
 } as const;
-
-export const PET_PUBLIC_QUERY_KEYS = PET_QUERY_KEYS.all;

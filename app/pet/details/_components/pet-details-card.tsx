@@ -45,7 +45,7 @@ export default function PetDetailsCard({ pet }: PetDetailsCardProps) {
         <div className='flex items-center justify-center'>
           <Button asChild className='mt-7 w-72'>
             <Link
-              href={`/pet/adoption?${new URLSearchParams({ id: pet.id, name: pet.name, gender: pet.gender })}`}
+              href={`/pet/adoption?${new URLSearchParams({ id: pet.id })}`}
             >
               <PawPrintIcon size={24} />
               Solicitar adoção

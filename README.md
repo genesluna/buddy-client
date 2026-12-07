@@ -83,7 +83,7 @@ O projeto utiliza uma arquitetura híbrida **Feature-Sliced Design (FSD)** adapt
 app/
 ├── _entities/        # Camada 1: Modelos de domínio, operações e estado de domínio
 │   ├── account/      # Models e mutations de registro, verificação de email e senha esquecida
-│   ├── auth/         # Models, mutations, context e hooks de autenticação
+│   ├── auth/         # Login, logout e a sessão pelo GET /auth/me (useSession)
 │   ├── pet/          # Models, queries, mutations e query-keys de pets
 │   ├── shelter/      # Models de abrigos
 │   ├── terms/        # Model, queries e query-keys dos termos de uso
@@ -131,7 +131,7 @@ Cada pasta com código tem um `README.md` com o que ela oferece (interface), o q
 ### Regras que valem para o projeto inteiro
 
 - O navegador nunca chama a API direto: quando `NEXT_PUBLIC_API_URL` começa com `http://` ou `https://`, o `next.config.mjs` repassa `/backend/*` para ela e troca a variável por `/backend` no bundle. Por isso, as chamadas à API só funcionam no navegador. Com qualquer outro valor (vazio ou relativo) não há proxy e a variável fica como está.
-- Os tokens de login ficam só em cookies httpOnly `SameSite=Strict` do back-end. O app guarda no `localStorage` os perfis de quem fez login (chave `buddy_user`). O rastreador de `public/scripts` está desligado e não grava nada.
+- Os tokens de login ficam só em cookies httpOnly `SameSite=Strict` do back-end. O app guarda no `localStorage` uma cópia do `GET /auth/me` (chave `buddy_session`: conta, email, confirmação e perfis), nunca token. A cópia sai no logout e quando o `/me` responde 401 ou 403. A chave antiga `buddy_user` (perfis, de versões anteriores) é apagada. O rastreador de `public/scripts` está desligado e não grava nada.
 - As importações seguem as camadas do [Guia de Arquitetura](ARCHITECTURE.md); o `pnpm validate:architecture` barra as erradas (o ESLint pega só parte delas; ver `KNOWN-ISSUES.md`). Os dois deixam os arquivos de teste de fora dessa regra.
 - O Jest roda no fuso `America/Sao_Paulo` (`jest.global-setup.ts`), para testar datas como no Brasil.
 

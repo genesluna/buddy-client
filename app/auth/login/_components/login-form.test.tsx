@@ -1,16 +1,51 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from '@/app/_entities/auth';
+import { AxiosError } from 'axios';
+import * as authMutations from '../../../_entities/auth/mutations';
+import { CurrentAccount } from '../../../_entities/auth/model';
 import LoginForm from './login-form';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockFetchMe = jest.fn<Promise<CurrentAccount | null>, []>();
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({
     push: mockPush,
+    replace: mockReplace,
   }),
 }));
+jest.mock('../../../_entities/auth/mutations');
+jest.mock('../../../_entities/auth/queries', () => ({
+  authQueries: {
+    me: () => ({ queryKey: ['auth', 'me'], queryFn: () => mockFetchMe() }),
+  },
+}));
+
+const mockAuthMutations = authMutations as jest.Mocked<typeof authMutations>;
+
+const account: CurrentAccount = {
+  accountId: 'a1',
+  email: 'fulano@example.com',
+  isVerified: true,
+  profiles: [],
+};
+
+function axiosErrorWithStatus(status: number) {
+  const error = new AxiosError('Request failed');
+  error.response = { status } as AxiosError['response'];
+  return error;
+}
+
+async function fillAndSubmit(email = 'test@example.com') {
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText('Email'), email);
+  await user.type(screen.getByPlaceholderText('Senha'), '123456');
+  await user.tab();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: 'Entrar' }));
+}
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -22,9 +57,7 @@ function createWrapper() {
 
   return function Wrapper({ children }: { children: React.ReactNode }) {
     return (
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
-      </QueryClientProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
   };
 }
@@ -41,7 +74,7 @@ describe('LoginForm', () => {
     expect(screen.getByPlaceholderText('Senha')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Esqueci a senha' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Registrar novo abrigo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeInTheDocument();
   });
 
   it('submit button is disabled initially', () => {
@@ -99,12 +132,11 @@ describe('LoginForm', () => {
     expect(mockPush).toHaveBeenCalledWith('/auth/forgot-password');
   });
 
-  it('navigates to register when clicking "Registrar novo abrigo"', async () => {
+  it('navigates to register when clicking "Criar conta"', async () => {
     const user = userEvent.setup();
     render(<LoginForm />, { wrapper: createWrapper() });
 
-    const registerButton = screen.getByRole('button', { name: 'Registrar novo abrigo' });
-    await user.click(registerButton);
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 
     expect(mockPush).toHaveBeenCalledWith('/auth/register');
   });
@@ -121,5 +153,67 @@ describe('LoginForm', () => {
 
     expect(screen.getByPlaceholderText('Email')).toHaveAttribute('autocomplete', 'email');
     expect(screen.getByPlaceholderText('Senha')).toHaveAttribute('autocomplete', 'current-password');
+  });
+
+  it('turns off capitalization, autocorrect and spellcheck on the email field', () => {
+    render(<LoginForm />, { wrapper: createWrapper() });
+
+    const email = screen.getByPlaceholderText('Email');
+    expect(email).toHaveAttribute('autocapitalize', 'none');
+    expect(email).toHaveAttribute('autocorrect', 'off');
+    expect(email).toHaveAttribute('spellcheck', 'false');
+  });
+
+  it('sends the email trimmed and in lowercase, then replaces the page with the destination', async () => {
+    mockAuthMutations.login.mockResolvedValue({ profiles: [] });
+    mockFetchMe.mockResolvedValue(account);
+    render(<LoginForm redirectTo='/pet/adoption?id=abc' />, { wrapper: createWrapper() });
+
+    await fillAndSubmit('Fulano@Example.com ');
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/pet/adoption?id=abc'));
+    expect(mockAuthMutations.login).toHaveBeenCalledWith({
+      email: 'fulano@example.com',
+      password: '123456',
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('goes to / when no destination is given', async () => {
+    mockAuthMutations.login.mockResolvedValue({ profiles: [] });
+    mockFetchMe.mockResolvedValue(account);
+    render(<LoginForm />, { wrapper: createWrapper() });
+
+    await fillAndSubmit();
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
+  });
+
+  it.each([
+    [401, 'Email ou senha inválidos'],
+    [403, 'Esta conta não está ativa.'],
+    [429, 'Muitas tentativas. Aguarde antes de tentar novamente.'],
+    [500, 'Erro ao fazer login. Tente novamente.'],
+  ])('shows the message for a login answered with %i', async (status, message) => {
+    mockAuthMutations.login.mockRejectedValue(axiosErrorWithStatus(status));
+    render(<LoginForm />, { wrapper: createWrapper() });
+
+    await fillAndSubmit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(mockFetchMe).not.toHaveBeenCalled();
+  });
+
+  it('shows the general error and does not navigate when /me fails after the login', async () => {
+    mockAuthMutations.login.mockResolvedValue({ profiles: [] });
+    mockFetchMe.mockRejectedValue(axiosErrorWithStatus(500));
+    render(<LoginForm redirectTo='/pet/adoption?id=abc' />, { wrapper: createWrapper() });
+
+    await fillAndSubmit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Erro ao fazer login. Tente novamente.'
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });

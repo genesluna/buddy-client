@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-O provider do TanStack Query. `app/layout.tsx` o monta por fora do `AuthProvider`, que depende dele.
+O provider do TanStack Query. `app/layout.tsx` o monta em volta das páginas.
 
 ## Interface
 

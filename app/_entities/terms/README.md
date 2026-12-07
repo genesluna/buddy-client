@@ -16,7 +16,6 @@ Tipo dos termos de uso e a opção do TanStack Query para ler a versão ativa na
 
 ## Efeitos colaterais
 
-- O logout (`clearAuthState` de `app/_entities/auth`) apaga do cache a chave `['terms', 'active']`, porque ela não está em `PUBLIC_QUERY_KEYS`. A próxima abertura do modal busca de novo. [query-keys.ts:TERMS_QUERY_KEYS]
 - Rede: um `GET /terms/active` pela instância `api` de `app/_lib/api` (refresh no 401 e timeout de 30 s). A rota é pública na API. [queries.ts:fetchActiveTerms]
 
 ## Verificação
