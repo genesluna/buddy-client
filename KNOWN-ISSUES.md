@@ -21,6 +21,10 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 - Duas abas com o cookie de acesso vencido podem renovar a sessão ao mesmo tempo. A API troca o refresh token a cada uso, então uma aba recebe 401 no refresh. Se a resposta da outra aba (com os cookies novos) ainda não chegou ao navegador, a repetição do pedido sai com os cookies velhos e também recebe 401. Quando esse pedido é o `/me`, a cópia `buddy_session` é apagada com a sessão ainda válida, e a próxima carga mostra a pessoa deslogada até um novo login. A janela é de milissegundos. Com o menu da conta no cabeçalho, o `/me` roda em toda página com cabeçalho quando há cópia da sessão, então isso pode acontecer em qualquer uma delas. [axios-instance.ts:api.interceptors.response] [../../_entities/auth/queries.ts:fetchMe] [../../_widgets/page-header/main-nav.tsx:MainNav] [../../_widgets/page-header/hamburger-nav.tsx:HamburgerNav]
 
 
+## `app/_entities/auth`
+
+- Um `/me` que começa depois do clique em "Sair" e antes da resposta do logout (por exemplo, a volta à aba de uma conta sem email confirmado, com o cookie de acesso vencido) recebe 401 sem refresh, porque o login e o logout travam o refresh de outros pedidos. Ele apaga a cópia da sessão, e o cabeçalho mostra "Login" no meio do sair, até o logout terminar e levar para `/`. [use-logout.ts:useLogout] [queries.ts:fetchMe] [../../_lib/api/axios-instance.ts:runSessionTransition]
+
 ## `app/_widgets/page-footer`
 
 - Os quatro links de redes sociais (Facebook, Linkedin, Youtube, Instagram) apontam para `#` `[social-icons.tsx:SocialIcons]`.

@@ -43,18 +43,19 @@ export function MainNav({ navLinks, ...props }: MainNavProps) {
         ) : (
           <li
             aria-hidden={headerAccount.kind === 'pending' || undefined}
-            className={cn(
-              'flex h-[3.25rem] w-48 cursor-pointer items-center justify-center rounded-[1.25rem] bg-white duration-300 ease-in-out hover:drop-shadow-glow',
-              { invisible: headerAccount.kind === 'pending' }
-            )}
+            className={cn({ invisible: headerAccount.kind === 'pending' })}
           >
             <Link
               href={LOGIN_HREF}
-              className={cn('text-xl font-medium text-content-200', {
-                'border-b-2 border-solid border-current': pathname === LOGIN_HREF,
-              })}
+              className='flex h-[3.25rem] w-48 items-center justify-center rounded-[1.25rem] bg-white text-xl font-medium text-content-200 outline-none duration-300 ease-in-out hover:drop-shadow-glow focus-visible:ring-3 focus-visible:ring-ring/50'
             >
-              Login
+              <span
+                className={cn({
+                  'border-b-2 border-solid border-current': pathname === LOGIN_HREF,
+                })}
+              >
+                Login
+              </span>
             </Link>
           </li>
         )}

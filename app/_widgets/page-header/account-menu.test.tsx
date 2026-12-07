@@ -162,17 +162,20 @@ describe('AccountMenu', () => {
     expect(toastSpy).toHaveBeenCalledWith(SIGN_OUT_FAILED, { id: 'sign-out-failed' });
   });
 
-  it('does not warn when the API says the session was already over', async () => {
+  it.each([
+    [401, false],
+    [403, true],
+  ])('after a logout answered %i, warns about the server session: %s', async (status, warns) => {
     const toastSpy = jest.spyOn(toast, 'error');
     const response = {
-      status: 401,
-      statusText: 'Unauthorized',
+      status,
+      statusText: '',
       data: {},
       headers: {},
       config: { headers: new AxiosHeaders() },
     };
     mockLogout.mockRejectedValue(
-      new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, response)
+      new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, response)
     );
     render(withClient(<AccountMenu canChooseProfile={false} />));
     const user = await openMenu();
@@ -180,6 +183,6 @@ describe('AccountMenu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Sair' }));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
-    expect(toastSpy).not.toHaveBeenCalled();
+    expect(toastSpy).toHaveBeenCalledTimes(warns ? 1 : 0);
   });
 });

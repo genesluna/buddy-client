@@ -70,10 +70,8 @@ describe('MainNav', () => {
     mockPathname = '/auth/login';
     render(nav());
 
-    expect(screen.getByRole('link', { name: 'Login' })).toHaveClass(
-      'border-b-2',
-      'border-current'
-    );
+    expect(screen.getByText('Login')).toHaveClass('border-b-2', 'border-current');
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveClass('w-48', 'h-[3.25rem]');
   });
 
   it('shows the account menu instead of Login with a session', () => {

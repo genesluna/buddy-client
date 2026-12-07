@@ -6,11 +6,11 @@ import { toast } from 'sonner';
 import { AUTH_MUTATION_KEYS, useLogout } from '@/app/_entities/auth';
 
 export const SIGN_OUT_FAILED =
-  'Não foi possível encerrar a sessão no servidor. Quando a conexão voltar, entre e saia de novo.';
+  'Não foi possível encerrar a sessão no servidor. Entre e saia de novo mais tarde.';
 
 function serverMayKeepSession(error: unknown): boolean {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-  return status !== 401 && status !== 403;
+  return status !== 401;
 }
 
 export function useSignOut() {
