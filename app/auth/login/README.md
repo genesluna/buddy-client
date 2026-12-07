@@ -7,8 +7,8 @@ Rota `/auth/login`. Página de servidor que mostra o título "Bem-vindo", o subt
 ## Interface
 
 - `LoginPage` (export default): página do App Router. Passa ao formulário `redirectTo = safeRedirectPath(redirect)`. `[page.tsx:LoginPage]`
-- `_components`: [README](./_components/README.md). Formulário de login com validação e mensagens de erro da API.
-- `_hooks`: [README](./_hooks/README.md). Mutation `useLogin`: login e, em seguida, o `/me`.
+- `_components`: [README](./_components/README.md). Formulário de login com validação, mensagens de erro da API e o destino depois do login (o alvo, ou a escolha do perfil para a conta confirmada sem perfil).
+- `_hooks`: [README](./_hooks/README.md). Mutation `useLogin`: login e, em seguida, o `/me`, cuja conta vai para o `onSuccess`.
 
 ## Invariantes
 

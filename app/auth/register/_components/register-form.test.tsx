@@ -192,8 +192,9 @@ describe('RegisterForm', () => {
     mock.restore();
   });
 
-  it('says the email is taken when the 400 points at the email field', async () => {
+  it('says the email is taken under the email field when the 400 points at it', async () => {
     render(<RegisterForm />, { wrapper: createWrapper() });
+    const email = screen.getByPlaceholderText('Email');
 
     act(() =>
       registerOptions?.onError?.(
@@ -201,7 +202,28 @@ describe('RegisterForm', () => {
       )
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email já em uso.');
+    const message = await screen.findByText('Email já em uso.');
+    expect(email.closest('[data-slot=field]')).toContainElement(message);
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('clears the email taken error when the person types in the email field', async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm />, { wrapper: createWrapper() });
+    const email = screen.getByPlaceholderText('Email');
+
+    act(() =>
+      registerOptions?.onError?.(
+        apiError(400, { errors: [{ field: 'email', message: 'Account email already registered' }] })
+      )
+    );
+    await screen.findByText('Email já em uso.');
+
+    await user.type(email, 'a');
+
+    expect(screen.queryByText('Email já em uso.')).not.toBeInTheDocument();
+    expect(email).toHaveAttribute('aria-invalid', 'false');
   });
 
   it.each([

@@ -1,4 +1,4 @@
-import { safeRedirectPath } from './safe-redirect';
+import { safeRedirectPath, withRedirect } from './safe-redirect';
 
 const PET_ID = '0b7c1f0e-8a3e-4c1e-9f7a-2d4b6a8c0e12';
 
@@ -30,5 +30,20 @@ describe('safeRedirectPath', () => {
 
   it('keeps an encoded double slash as a path of the site', () => {
     expect(safeRedirectPath('/%2F%2Fevil.com')).toBe('/%2F%2Fevil.com');
+  });
+});
+
+describe('withRedirect', () => {
+  it('encodes the target as the redirect parameter', () => {
+    expect(withRedirect('/auth/login', '/pet/adoption?id=7')).toBe(
+      '/auth/login?redirect=%2Fpet%2Fadoption%3Fid%3D7'
+    );
+  });
+
+  it('round-trips through URLSearchParams', () => {
+    const target = `/pet/details?id=${PET_ID}&x=a b`;
+    const href = withRedirect('/auth/choose-profile', target);
+
+    expect(new URLSearchParams(href.split('?')[1]).get('redirect')).toBe(target);
   });
 });

@@ -1,5 +1,5 @@
 import MockAdapter from 'axios-mock-adapter';
-import { Query } from '@tanstack/react-query';
+import { Query, QueryClient } from '@tanstack/react-query';
 import { CurrentAccount } from './model';
 
 const account: CurrentAccount = {
@@ -12,6 +12,7 @@ const account: CurrentAccount = {
 const originalEnv = process.env;
 
 let authQueries: typeof import('./queries').authQueries;
+let reloadSession: typeof import('./queries').reloadSession;
 let mockApi: MockAdapter;
 let mockRefreshApi: MockAdapter;
 
@@ -30,7 +31,7 @@ beforeEach(async () => {
   const axiosModule = await import('@/app/_lib/api/axios-instance');
   mockApi = new MockAdapter(axiosModule.default);
   mockRefreshApi = new MockAdapter(axiosModule.refreshApi);
-  ({ authQueries } = await import('./queries'));
+  ({ authQueries, reloadSession } = await import('./queries'));
 });
 
 afterEach(() => {
@@ -159,5 +160,57 @@ describe('authQueries.me', () => {
     expect(refetchOnWindowFocus({ state: { data } } as Query<CurrentAccount | null>)).toBe(
       expected
     );
+  });
+});
+
+describe('reloadSession', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    queryClient = new QueryClient();
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+  });
+
+  it('cancels the /me in flight before fetching it again', async () => {
+    const calls: string[] = [];
+    jest.spyOn(queryClient, 'cancelQueries').mockImplementation(async () => {
+      calls.push('cancel');
+    });
+    const fetchQuery = jest.spyOn(queryClient, 'fetchQuery').mockImplementation(async () => {
+      calls.push('fetch');
+      return account;
+    });
+
+    await reloadSession(queryClient);
+
+    expect(calls).toEqual(['cancel', 'fetch']);
+    expect(fetchQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ['auth', 'me'], staleTime: 0, networkMode: 'always' })
+    );
+  });
+
+  it('fetches again even when the cache already has the account', async () => {
+    queryClient.setQueryData(['auth', 'me'], { ...account, profiles: [] });
+    mockApi.onGet('/auth/me').reply(200, account);
+
+    await expect(reloadSession(queryClient)).resolves.toEqual(account);
+    expect(queryClient.getQueryData(['auth', 'me'])).toEqual(account);
+  });
+
+  it('returns null without a session', async () => {
+    mockApi.onGet('/auth/me').reply(403);
+
+    await expect(reloadSession(queryClient)).resolves.toBeNull();
+  });
+
+  it('rejects on 500', async () => {
+    mockApi.onGet('/auth/me').reply(500);
+
+    await expect(reloadSession(queryClient)).rejects.toMatchObject({
+      response: { status: 500 },
+    });
   });
 });

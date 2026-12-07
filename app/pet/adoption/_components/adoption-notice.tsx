@@ -5,6 +5,7 @@ import { Button } from '@/app/_components/ui/button';
 import { requestEmailVerification } from '@/app/_entities/account';
 import type { CurrentAccount } from '@/app/_entities/auth';
 import { Pet } from '@/app/_entities/pet/model';
+import { withRedirect } from '@/app/_lib/safe-redirect';
 import { useMutation } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 import Link from 'next/link';
@@ -21,9 +22,8 @@ interface AdoptionNoticeProps {
   petId: string;
 }
 
-function signInHref(petId: string) {
-  const destination = `/pet/adoption?${new URLSearchParams({ id: petId })}`;
-  return `/auth/login?${new URLSearchParams({ redirect: destination })}`;
+function adoptionPath(petId: string) {
+  return `/pet/adoption?${new URLSearchParams({ id: petId })}`;
 }
 
 function ResendLinkButton({ email }: { email: string }) {
@@ -54,6 +54,7 @@ function ResendLinkButton({ email }: { email: string }) {
       )}
       <Button
         type='button'
+        aria-label='Enviar novo link'
         className={apiError ? 'mt-4 w-full lg:w-72' : 'mt-8 w-full lg:w-72'}
         isLoading={isPending}
         disabled={isPending}
@@ -70,8 +71,8 @@ function ResendLinkButton({ email }: { email: string }) {
 
 export default function AdoptionNotice({ state, pet, account, petId }: AdoptionNoticeProps) {
   const { ofPet, toPet } = petPhrases(pet);
-  const backButton = (
-    <Button asChild variant='outline' className='mt-8 w-full lg:w-72'>
+  const backButton = (className: string) => (
+    <Button asChild variant='outline' className={className}>
       <Link href={`/pet/details?${new URLSearchParams({ id: petId })}`}>
         <ArrowLeftIcon size={28} />
         Voltar para {toPet}
@@ -85,7 +86,7 @@ export default function AdoptionNotice({ state, pet, account, petId }: AdoptionN
       text: 'Para pedir uma adoção, você precisa entrar na sua conta. Assim o abrigo sabe quem está pedindo e consegue falar com você.',
       action: (
         <Button asChild className='mt-8 w-full lg:w-72'>
-          <Link href={signInHref(petId)} replace>
+          <Link href={withRedirect('/auth/login', adoptionPath(petId))} replace>
             <SignInIcon size={28} />
             Entrar
           </Link>
@@ -99,13 +100,25 @@ export default function AdoptionNotice({ state, pet, account, petId }: AdoptionN
     },
     shelter: {
       title: 'Perfis de abrigo não pedem adoção',
-      text: 'Para adotar, entre com uma conta pessoal.',
-      action: backButton,
+      text: 'Para adotar, crie também um perfil de adotante nesta conta.',
+      action: (
+        <div className='mt-8 flex w-full flex-col items-center gap-4 lg:items-start'>
+          <Button asChild className='w-full lg:w-72'>
+            <Link
+              href={withRedirect('/auth/choose-profile', adoptionPath(petId))}
+              replace
+            >
+              Criar perfil de adotante
+            </Link>
+          </Button>
+          {backButton('w-full lg:w-72')}
+        </div>
+      ),
     },
     'coming-soon': {
       title: `Adoção ${ofPet}`,
       text: 'O pedido de adoção pelo site ainda não está disponível. Quando estiver, ele vai ficar nesta página.',
-      action: backButton,
+      action: backButton('mt-8 w-full lg:w-72'),
     },
   }[state];
 

@@ -13,6 +13,8 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@/app/_components/ui/input-group';
+import { choosesProfileAfterLogin } from '@/app/_entities/auth';
+import { withRedirect } from '@/app/_lib/safe-redirect';
 import { useLogin } from '../_hooks/use-login';
 import { useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
@@ -38,8 +40,12 @@ export default function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const [apiError, setApiError] = useState<string | null>(null);
 
   const { mutate: loginMutate, isPending } = useLogin({
-    onSuccess: () => {
-      router.replace(redirectTo);
+    onSuccess: (account) => {
+      router.replace(
+        choosesProfileAfterLogin(account)
+          ? withRedirect('/auth/choose-profile', redirectTo)
+          : redirectTo
+      );
     },
     onError: (error) => {
       if (error instanceof AxiosError) {

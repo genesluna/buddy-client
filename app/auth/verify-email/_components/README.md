@@ -15,14 +15,14 @@ Conteúdo da tela de confirmação de email. Lê o token da URL, confirma na API
 - Token fora do formato mostra "Formato de token inválido." e não chama a API. `[verify-email-content.tsx:isValidTokenFormat]`
 - A confirmação roda no máximo uma vez por montagem: `hasAttemptedRef` vira `true` antes do `confirmEmail`, e o efeito sai cedo se já tentou. `[verify-email-content.tsx:VerifyEmailContent]`
 - O estado é um de `'loading' | 'success' | 'error'` e começa em `'loading'`. Títulos: "Verificando seu email..." (com um `role='status'`), "Email verificado!" e "Erro na verificação" (com a mensagem embaixo). `[verify-email-content.tsx:VerificationStatus]`
-- Erro da API: 400 e 404 viram "Link inválido ou expirado."; 429 vira "Muitas tentativas. Aguarde antes de tentar novamente."; qualquer outro vira "Não foi possível verificar o email.". O botão "Tentar novamente" só aparece quando nenhuma resposta chegou (rede ou tempo esgotado): a API gasta o token antes de qualquer outra etapa, então uma nova tentativa depois de uma resposta (5xx, 403) receberia 404. `[verify-email-content.tsx:VerifyEmailContent]`
+- Erro da API: 400 e 404 viram "Link inválido ou expirado."; 429 vira "Muitas tentativas. Aguarde antes de tentar novamente."; qualquer outro vira "Não foi possível verificar o email.". O botão "Tentar novamente" só aparece no erro genérico sem resposta da API (rede, tempo esgotado ou um erro que não é do axios): a API gasta o token antes de qualquer outra etapa, então uma nova tentativa depois de uma resposta (5xx, 403) receberia 404. `[verify-email-content.tsx:VerifyEmailContent]`
 - "Tentar novamente" volta para `'loading'` e confirma de novo com o mesmo token. Com ele na tela, "Ir para login" vira `outline`. `[verify-email-content.tsx:handleRetry]`
 - Usa `useSearchParams`, então precisa ficar dentro de um `Suspense` (a página faz isso). `[verify-email-content.tsx:VerifyEmailContent]`
 
 ## Efeitos colaterais
 
 - Ao montar com token válido, e a cada "Tentar novamente", envia `{ token }` pela mutation de `useConfirmEmail`, que faz `POST /accounts/verifications/confirm`. `[verify-email-content.tsx:VerifyEmailContent]`
-- Nos estados de sucesso e de erro, o botão "Ir para login" navega para `/auth/login`. `[verify-email-content.tsx:VerifyEmailContent]`
+- Nos estados de sucesso e de erro, o botão "Ir para login" troca a página por `/auth/login` com `router.replace`: a verificação sai do histórico, e a seta de voltar da página seguinte não reabre o link já usado. `[verify-email-content.tsx:VerifyEmailContent]`
 
 ## Verificação
 

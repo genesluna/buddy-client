@@ -16,3 +16,7 @@ export function safeRedirectPath(raw: unknown): string {
 
   return url.pathname + url.search + url.hash;
 }
+
+export function withRedirect(path: string, target: string): string {
+  return `${path}?${new URLSearchParams({ redirect: target })}`;
+}

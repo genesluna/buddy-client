@@ -1,5 +1,5 @@
 import api from '@/app/_lib/api/axios-instance';
-import { queryOptions } from '@tanstack/react-query';
+import { QueryClient, queryOptions } from '@tanstack/react-query';
 import axios from 'axios';
 import { CurrentAccount } from './model';
 import { AUTH_QUERY_KEYS } from './query-keys';
@@ -32,3 +32,9 @@ export const authQueries = {
         query.state.data && !query.state.data.isVerified ? 'always' : false,
     }),
 };
+
+export async function reloadSession(queryClient: QueryClient): Promise<CurrentAccount | null> {
+  await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.me() });
+  // Without 'always', a fetch that starts offline pauses before axios and its timeout.
+  return queryClient.fetchQuery({ ...authQueries.me(), staleTime: 0, networkMode: 'always' });
+}

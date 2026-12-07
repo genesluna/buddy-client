@@ -10,6 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/app/_components/ui/button';
 import { Checkbox } from '@/app/_components/ui/checkbox';
 import { Field, FieldError } from '@/app/_components/ui/field';
+import { hasApiFieldError } from '@/app/_lib/api/api-errors';
 import {
   InputGroup,
   InputGroupAddon,
@@ -28,14 +29,6 @@ import {
 import Link from 'next/link';
 import TermsDialog from './terms-dialog';
 
-function isEmailError(data: unknown): boolean {
-  const errors = (data as { errors?: unknown } | undefined)?.errors;
-  return (
-    Array.isArray(errors) &&
-    errors.some((item) => (item as { field?: unknown } | null)?.field === 'email')
-  );
-}
-
 export default function RegisterForm() {
   const router = useRouter();
   const [apiError, setApiError] = useState<string | null>(null);
@@ -47,8 +40,8 @@ export default function RegisterForm() {
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
-        if (error.response?.status === 400 && isEmailError(error.response.data)) {
-          setApiError('Email já em uso.');
+        if (error.response?.status === 400 && hasApiFieldError(error, 'email')) {
+          setError('email', { type: 'api', message: 'Email já em uso.' });
         } else if (error.response?.status === 400) {
           setApiError('Dados inválidos. Verifique os campos.');
         } else if (error.response?.status === 429) {
@@ -66,6 +59,8 @@ export default function RegisterForm() {
     register,
     handleSubmit,
     control,
+    setError,
+    clearErrors,
     formState: { errors, isValid },
   } = useForm<RegisterFormData>({
     mode: 'onBlur',
@@ -117,6 +112,7 @@ export default function RegisterForm() {
             {...emailRegister}
             onChange={(e) => {
               clearApiError();
+              if (errors.email?.type === 'api') clearErrors('email');
               emailRegister.onChange(e);
             }}
             aria-invalid={!!errors.email?.message}

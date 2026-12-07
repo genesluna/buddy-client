@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-Segmento `/auth` do App Router: login, cadastro, verificação pendente, confirmação de email, "esqueci a senha" e nova senha. O fluxo de conta nova é `/auth/register`, depois `/auth/verification-pending?email=`, depois `/auth/verify-email?token=` (pelo link do email) e por fim `/auth/login`. O fluxo de senha esquecida é `/auth/login`, depois `/auth/forgot-password`, depois `/auth/reset-password?token=` (pelo link do email) e de volta a `/auth/login`. Nesta pasta fica só o error boundary do segmento; não há `layout.tsx`.
+Segmento `/auth` do App Router: login, cadastro, verificação pendente, confirmação de email, escolha do tipo de perfil, "esqueci a senha" e nova senha. O fluxo de conta nova é `/auth/register`, depois `/auth/verification-pending?email=`, depois `/auth/verify-email?token=` (pelo link do email), `/auth/login` e por fim `/auth/choose-profile?redirect=<alvo>`. Depois do login, a conta com email confirmado e sem perfil (`choosesProfileAfterLogin` da entidade `auth`) vai para `/auth/choose-profile?redirect=<alvo>`, com o alvo do login; toda outra conta vai direto ao alvo. A conta só de abrigo chega à escolha do perfil pelo aviso de abrigo da adoção e pela dica do detalhe do pet. O fluxo de senha esquecida é `/auth/login`, depois `/auth/forgot-password`, depois `/auth/reset-password?token=` (pelo link do email) e de volta a `/auth/login`. Nesta pasta fica só o error boundary do segmento; não há `layout.tsx`.
 
 ## Interface
 
@@ -13,6 +13,7 @@ Segmento `/auth` do App Router: login, cadastro, verificação pendente, confirm
 - `verify-email`: [README](./verify-email/README.md). Rota `/auth/verify-email` que confirma o email pelo token da URL.
 - `forgot-password`: [README](./forgot-password/README.md). Rota `/auth/forgot-password` que pede o link para criar uma nova senha.
 - `reset-password`: [README](./reset-password/README.md). Rota `/auth/reset-password` que grava a nova senha pelo token da URL.
+- `choose-profile`: [README](./choose-profile/README.md). Rota `/auth/choose-profile` que cria os perfis que faltam à conta (`USER`, `SHELTER` ou os dois) e volta ao alvo.
 
 ## Invariantes
 

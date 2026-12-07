@@ -10,6 +10,7 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 ## `app/_components/ui`
 
 - Na lista do `Select`, com o mouse parado numa opção e as setas do teclado levando o destaque para outra, as duas ficam azuis: o `hover:` segue o mouse e o `data-highlighted:` segue o teclado `[select.tsx:SelectItem]`.
+- Depois de "Tentar novamente" no `RetryError`, o botão sai da tela (a página de adoção e a escolha do perfil põem o esqueleto no lugar) e o foco do teclado cai no `body`. Quando o erro volta, o Tab recomeça pela seta de voltar. [retry-error.tsx:RetryError]
 
 ## `app/_lib`
 
@@ -36,7 +37,8 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/auth/register/_components`
 
-- "Email já em uso." também aparece para um email que a API recusa por estar mal formado, e não só para um email que já tem conta. A API responde 400 com `field: "email"` nos dois casos (`@Email` em `AccountRequest` e `EmailAlreadyRegisteredException`), e o Zod da tela aceita emails que o `@Email` recusa (por exemplo, com mais de 64 caracteres antes do `@`). `[register-form.tsx:isEmailError]`
+- "Email já em uso." também aparece para um email que a API recusa por estar mal formado, e não só para um email que já tem conta. A API responde 400 com `field: "email"` nos dois casos (`@Email` em `AccountRequest` e `EmailAlreadyRegisteredException`), e o Zod da tela aceita emails que o `@Email` recusa (por exemplo, com mais de 64 caracteres antes do `@`). `[register-form.tsx:RegisterForm]`
+- Depois de preencher tudo, "Criar conta" continua desligado até o foco sair da caixa dos termos. O formulário valida no `onBlur`, e marcar a caixa sem sair dela não atualiza o `isValid`. Quem marca a caixa por último e vai direto ao botão com o mouse vê o botão desligado até clicar em outro lugar. `[register-form.tsx:RegisterForm]`
 
 ## `app/auth/forgot-password/_components`
 
@@ -51,6 +53,17 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 - Um 502 ou 504 do proxy `/backend` (API fora do ar) mostra "Não foi possível verificar o email." sem "Tentar novamente", porque chegou uma resposta. Recarregar a página tenta de novo. `[verify-email-content.tsx:VerifyEmailContent]`
 - Se a confirmação passa dos 30 s do `axios` mas a API termina e verifica a conta, a tela mostra "Tentar novamente", e a nova tentativa recebe 404 ("Link inválido ou expirado.") para uma conta já verificada. O botão "Ir para login" continua na tela, e o login funciona. `[verify-email-content.tsx:VerifyEmailContent]`
+
+## `app/auth/choose-profile/_components`
+
+- Sem internet, a escolha do perfil mostra o esqueleto para sempre, sem mensagem e sem "Tentar novamente": a consulta do `/me` fica pausada em `pending`, e a sessão continua `unknown`. [choose-profile-content.tsx:ChooseProfileContent] [../_config/choose-profile-state.ts:resolveChooseProfileState]
+- No erro da sessão, "Tentar novamente" mostra o esqueleto só durante uma ida e volta do `/me` (o `/me` não repete sozinho, `retry: false`). Se o `/me` falha rápido, o mesmo erro volta em menos de meio segundo, e parece que o botão não fez nada. [choose-profile-content.tsx:ChooseProfileContent] [../../../_entities/auth/queries.ts:authQueries]
+- Qualquer 400 com `errors[].field === "name"` vira "Este nome já está em uso. Escolha outro.". A API também responde assim às próprias regras do nome (vazio, menos de 3 ou mais de 100 caracteres). Hoje o formulário barra esses casos antes, então só acontece se as regras do front e da API ficarem diferentes. [choose-profile-form.tsx:ChooseProfileForm]
+
+## `app/auth/choose-profile/_hooks`
+
+- Duas abas que salvam o mesmo tipo quase ao mesmo tempo podem criar dois perfis desse tipo: as duas leem o `/me` antes de qualquer uma gravar. A API aceita o repetido (hywenklis/buddy-api#440). [use-register-profiles.ts:useRegisterProfiles]
+- O salvar continua depois que a pessoa sai da página. Se ele termina enquanto um login novo confirma outra conta, a leitura do `/me` do salvar cancela a do login, e o login pode decidir o destino com a conta antiga. Só acontece com um login logo depois de sair no meio do salvar. [use-register-profiles.ts:useRegisterProfiles] [../../../_entities/auth/queries.ts:reloadSession]
 
 ## `app/contact/_components`
 
@@ -67,9 +80,9 @@ Comportamentos do código que estão errados hoje e ainda não foram corrigidos.
 
 ## `app/pet/adoption/_components`
 
+- Uma conta só de abrigo com email não confirmado vê "Criar perfil de adotante", mas a escolha do perfil devolve a conta sem email confirmado ao alvo, e o aviso volta igual, sem explicação. O mesmo vale para o link da dica no detalhe do pet. Pelo site essa conta não existe (a API só cria perfil para conta com email confirmado); ela só nasce direto no banco. [adoption-notice.tsx:AdoptionNotice] [../../details/_components/adoption-button.tsx:AdoptionButton]
 - Sem internet, a página de adoção mostra o esqueleto para sempre, sem mensagem e sem "Tentar novamente": as consultas do pet e do `/me` ficam pausadas em `pending`, e a sessão continua `unknown`. [adoption-gate.tsx:AdoptionGate] [../_config/adoption-state.ts:resolveAdoptionState]
 - No erro da sessão, "Tentar novamente" mostra o esqueleto só durante uma ida e volta do `/me` (o `/me` não repete sozinho, `retry: false`). Se o `/me` falha rápido, o mesmo erro volta em menos de meio segundo, e parece que o botão não fez nada. [adoption-gate.tsx:AdoptionGate] [../../../_entities/auth/queries.ts:authQueries]
-- Depois de "Tentar novamente", o botão sai da tela (o esqueleto entra no lugar) e o foco do teclado cai no `body`. Quando o aviso volta, o Tab recomeça pela seta de voltar. [adoption-gate.tsx:RetryError]
 
 ## `app/pet/details/_components`
 
