@@ -18,6 +18,9 @@ jobs:
     name: Lint, Test & Build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      coverage_result: ${{ steps.patch.outputs.result_coverage || 'failure' }}
+      coverage_report: ${{ steps.patch_report.outputs.md }}
 
     steps:
       - name: Checkout repository
@@ -77,10 +80,40 @@ jobs:
       - name: Check types
         run: pnpm typecheck
 
+      - name: Test the quality gate scripts
+        run: pnpm test:qg
+
+      # Every suite runs once, here; the gate's patch coverage reuses the lcov it writes.
       - name: Run tests with coverage
+        id: suites
         run: pnpm test:coverage
         env:
           NEXT_PUBLIC_API_URL: https://api.example.com
+
+      - name: Patch coverage
+        id: patch
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          QG_COVERAGE_REUSE: '1'
+          QG_SUITES_OUTCOME: ${{ steps.suites.outcome }}
+          QG_TARGET: ${{ github.event.pull_request.base.sha }}
+          QG_REPO: ${{ github.repository }}
+          QG_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/qg.sh coverage
+
+      - name: Export patch coverage report
+        id: patch_report
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          REPORT: reports/report-coverage.md
+        run: |
+          {
+            echo 'md<<__QG_REPORT_EOF__'
+            if [ -s "$REPORT" ]; then cat "$REPORT"
+            else printf '> [!WARNING]\n> A lane terminou antes de gerar o relatório. Veja os logs do job.\n'; fi
+            echo '__QG_REPORT_EOF__'
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build
         run: pnpm build
@@ -93,3 +126,53 @@ jobs:
         with:
           path: ${{ github.workspace }}/.next/cache
           key: ${{ steps.next-cache.outputs.cache-primary-key }}
+
+      # The quality gate runs only on pull requests, which never save a cache, so its npm cache (the
+      # sonar-lint packages and the jscpd of npx) is saved here, on pushes. A registry outage must not
+      # turn the push red, so every step may fail without failing the job.
+      - name: Locate the npm cache
+        id: npm-dir
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+          echo "arch=$(node -p process.arch)" >> "$GITHUB_OUTPUT"
+
+      # Same key as in quality-gate.yml.
+      - name: Restore the quality gate tools cache
+        id: npm-cache
+        if: steps.npm-dir.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-dir.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.npm-dir.outputs.arch }}-npm-${{ hashFiles('.github/quality-gate/sonar-lint/package-lock.json', '.github/quality-gate/jscpd.version') }}
+
+      - name: Install sonar-lint and jscpd, as scripts/qg.sh does
+        id: gate-tools
+        if: steps.npm-cache.outcome == 'success' && steps.npm-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          npm ci --no-audit --no-fund --prefix .github/quality-gate/sonar-lint
+          npx --yes "jscpd@$(cat .github/quality-gate/jscpd.version)" --version
+
+      # Never after a failed install: it would save a partial cache under the final key.
+      - name: Save the quality gate tools cache
+        if: steps.gate-tools.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-dir.outputs.path }}
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+
+  gate:
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+      pull-requests: write # posts the quality gate comment on the PR
+    # Not $/: actionlint rejects it, and GitHub resolves a reusable workflow call itself.
+    uses: ./.github/workflows/quality-gate.yml # zizmor: ignore[self-repository]
+    with:
+      coverage_result: ${{ needs.test.outputs.coverage_result || 'failure' }}
+      coverage_report: ${{ needs.test.outputs.coverage_report }}

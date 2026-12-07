@@ -94,6 +94,21 @@ O check "Conventional PR title" barra a pull request para a `develop` com títul
 
 Quando há vários PRs desde a última versão, vale o maior: um único `feat:` no meio de vários `fix:` gera uma minor.
 
+#### Quality gate
+
+Todo PR passa pelo quality gate, que olha só o que a sua branch mudou em relação à `develop`. Ele reprova quando um teste falha, quando um arquivo que você mexeu tem um code smell ou complexidade alta (o arquivo inteiro conta, então um smell antigo nele também reprova), quando copia um trecho que já existe ou quando tem uma falha de segurança. A cobertura das linhas novas abaixo de 60% só gera aviso. O resultado aparece num comentário no PR, e o check `gate / quality-gate` é obrigatório: o PR para a `develop` ou para a `main` só entra com ele verde.
+
+**Antes de abrir qualquer PR, rode o quality gate na sua máquina:**
+
+1. Atualize a base: `git fetch origin`.
+2. Commite tudo. O gate mede só o que está commitado e recusa uma árvore com mudanças.
+3. Rode `pnpm qg`, com o Docker ligado (a lane de segurança precisa dele).
+4. Abra o PR só quando o gate passar. O aviso de cobertura abaixo de 60% não impede.
+
+**Quando o gate falha sem culpa do código.** A cada execução, o gate baixa da internet as regras do Semgrep, a imagem do Docker, o jscpd e o linter. Se um desses serviços cair, ou se as regras do Semgrep mudarem, o gate pode reprovar todos os PRs, inclusive o deploy. Nesse caso, um admin do repositório cria a variável `QUALITY_GATE_ENFORCE` com o valor `false` (Settings, Secrets and variables, Actions, Variables). O gate continua comentando no PR, mas para de bloquear, sem commit. Quando o problema passar, apague a variável.
+
+Se o gate reprovar por causa do código, corrija, faça `git commit --amend --no-edit` e rode de novo só a lane que falhou (`pnpm qg:smells`, por exemplo). O CI roda o mesmo gate no PR, então um gate que falha na sua máquina também falha lá. Detalhes em [.github/quality-gate/README.md](.github/quality-gate/README.md).
+
 #### Revise e finalize o merge
 
 - Aguarde a revisão da sua pull request por outros colaboradores.

@@ -1,0 +1,114 @@
+name: Quality Gate
+
+# Called by ci.yml on pull requests, after the check job ran every suite once and measured the patch
+# coverage from that lcov. One job runs the static lanes (`scripts/qg.sh static`, the same script as
+# `pnpm qg`), aggregates them with the coverage, posts the PR comment and is the check to require in
+# branch protection; lanes never fail on findings, the last step enforces the verdict. Tunables live in
+# quality-gate.properties; the QUALITY_GATE_ENFORCE repository variable overrides
+# `qualitygate.enforce` without a commit.
+
+on:
+  workflow_call:
+    inputs:
+      coverage_result:
+        type: string
+        required: true
+      coverage_report:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  QG_TARGET: ${{ github.event.pull_request.base.sha }}
+  QG_REPO: ${{ github.repository }}
+  QG_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  quality-gate:
+    name: quality-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: write # posts the quality gate comment on the PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: npm cache
+        id: npm-dir
+        run: |
+          echo "path=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+          echo "arch=$(node -p process.arch)" >> "$GITHUB_OUTPUT"
+      # Restore only: this job runs on pull requests, whose caches can evict develop's. The test job of
+      # ci.yml saves this key on pushes; after a tool update, the newest entry still helps.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-dir.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.npm-dir.outputs.arch }}-npm-${{ hashFiles('.github/quality-gate/sonar-lint/package-lock.json', '.github/quality-gate/jscpd.version') }}
+          restore-keys: node-cache-${{ runner.os }}-${{ steps.npm-dir.outputs.arch }}-npm-
+      - name: Static lanes (smells, duplication, security)
+        id: lanes
+        continue-on-error: true
+        run: bash scripts/qg.sh static
+      - name: Load quality-gate config
+        run: node .github/quality-gate/load-config.mjs --github-env
+      # Written from env vars, never interpolated into the shell.
+      - name: Materialize lane reports
+        if: always()
+        env:
+          REPORT_COVERAGE: ${{ inputs.coverage_report }}
+        run: |
+          mkdir -p reports
+          printf '%s' "$REPORT_COVERAGE" > reports/report-coverage.md
+          for report in reports/report-coverage.md reports/report-sonar.md reports/report-jscpd.md reports/report-semgrep.md; do
+            [ -s "$report" ] && continue
+            printf '> [!WARNING]\n> A lane terminou antes de gerar o relatório. Veja os logs do job.\n' > "$report"
+          done
+      - name: Build summary and enforce
+        id: gate
+        if: always()
+        continue-on-error: true
+        env:
+          ENFORCE_VAR: ${{ vars.QUALITY_GATE_ENFORCE }}
+          RESULT_COVERAGE: ${{ inputs.coverage_result }}
+          RESULT_SONAR: ${{ steps.lanes.outputs.result_smells || 'failure' }}
+          RESULT_JSCPD: ${{ steps.lanes.outputs.result_duplication || 'failure' }}
+          RESULT_SEMGREP: ${{ steps.lanes.outputs.result_security || 'failure' }}
+        run: |
+          ENFORCE="${ENFORCE_VAR:-$QG_ENFORCE}"
+          echo "ENFORCE=$ENFORCE" >> "$GITHUB_ENV"
+          node .github/quality-gate/build-comment.mjs --enforce "$ENFORCE" --out reports/summary.md
+      # Fork and Dependabot PRs get a read-only token. A failed comment must not turn into a gate
+      # failure, so the verdict is enforced by the last step instead.
+      - name: Post summary comment
+        id: comment
+        if: always()
+        continue-on-error: true
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: quality-gate
+          path: reports/summary.md
+      - name: Publish summary to the run
+        if: always()
+        run: cat reports/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Enforce gate result
+        if: always()
+        env:
+          COMMENT_OUTCOME: ${{ steps.comment.outcome }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: |
+          if [ "$COMMENT_OUTCOME" = failure ]; then
+            echo "::warning::Could not post the quality gate comment. The full report is in the run summary."
+          fi
+          if [ "$GATE_OUTCOME" = failure ]; then
+            echo "::error::Quality gate failed: a blocking lane did not pass."
+            exit 1
+          fi
+          echo "Quality gate passed (enforce=${ENFORCE:-false})."

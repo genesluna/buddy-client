@@ -61,7 +61,11 @@ pnpm test                   # Run Jest tests
 pnpm test:watch             # Run tests in watch mode
 pnpm test:coverage          # Run tests with coverage report
 pnpm validate:architecture  # Validate architecture conventions
+pnpm qg                     # Quality gate over the committed diff against origin/develop (qg:coverage, qg:smells, qg:duplication, qg:security)
+pnpm test:qg                # Run the quality gate's own tests
 ```
+
+`pnpm qg` already runs the whole Jest suite (coverage lane), so do not run `pnpm test` before or after it. It needs a clean working tree and Docker for the security lane. Lanes, configuration and the CI wiring are in [.github/quality-gate/README.md](.github/quality-gate/README.md).
 
 > For detailed architecture conventions and naming patterns, see [ARCHITECTURE.md](ARCHITECTURE.md). For design tokens and base components, see [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 
@@ -229,9 +233,11 @@ A rule that other contributors must follow goes in these docs, not in a message 
 - **fix/\***: Bug fixes (branch from develop)
 - **hotfix/\***: Urgent fixes (branch from main)
 
-The contributor-facing version of these rules (PR title, merge method, releases) is in [CONTRIBUTING.md](CONTRIBUTING.md). Change both together.
+The contributor-facing version of these rules (PR title, merge method, releases, quality gate) is in [CONTRIBUTING.md](CONTRIBUTING.md). Change both together.
 
-PRs to `develop` are squashed, and PRs to `main` (the "Deploy: Dev to Main" PR) land as a merge commit. The GitHub rulesets only allow those methods on each branch.
+Before opening any PR, run the quality gate locally: `git fetch origin`, commit everything, then `pnpm qg` with Docker running. Open the PR only when it passes (the patch coverage warning does not block). When a lane fails, fix it, `git commit --amend --no-edit` and rerun only that lane (`pnpm qg:smells`, for example). Do not run `pnpm test` around it: the coverage lane already runs the whole suite.
+
+PRs to `develop` are squashed, and PRs to `main` (the "Deploy: Dev to Main" PR) land as a merge commit. The GitHub rulesets only allow those methods on each branch, and on both branches they require the `gate / quality-gate` check (the quality gate).
 
 ### Releases
 

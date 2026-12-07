@@ -1,0 +1,12 @@
+{
+  "name": "buddy-client-sonar-lint",
+  "private": true,
+  "type": "module",
+  "description": "Isolated eslint-plugin-sonarjs lane of the Quality Gate (cognitive complexity and code smells). Installed with npm by scripts/qg.sh and the CI; never part of the pnpm workspace.",
+  "dependencies": {
+    "@typescript-eslint/parser": "^8.71.2",
+    "eslint": "^10.13.0",
+    "eslint-formatter-rdjson": "^1.0.6",
+    "eslint-plugin-sonarjs": "^4.2.2"
+  }
+}

@@ -19,6 +19,24 @@ updates:
       prefix: "chore(deps):"
       prefix-development: "chore(deps-dev):"
 
+  # The isolated linter of the quality gate (scripts/qg.sh installs it with npm ci).
+  - package-ecosystem: "npm"
+    directory: "/.github/quality-gate/sonar-lint"
+    schedule:
+      interval: "weekly"
+    target-branch: "develop"
+    cooldown:
+      default-days: 7
+    groups:
+      quality-gate:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "chore(deps-dev):"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

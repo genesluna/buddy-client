@@ -16,7 +16,13 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "validate:architecture": "tsx scripts/validate-architecture.ts"
+    "test:qg": "node --test '.github/quality-gate/*.test.mjs'",
+    "validate:architecture": "tsx scripts/validate-architecture.ts",
+    "qg": "bash scripts/qg.sh all",
+    "qg:coverage": "bash scripts/qg.sh coverage",
+    "qg:smells": "bash scripts/qg.sh smells",
+    "qg:duplication": "bash scripts/qg.sh duplication",
+    "qg:security": "bash scripts/qg.sh security"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

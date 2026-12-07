@@ -1,0 +1,17 @@
+{
+  "gitignore": true,
+  "minLines": 10,
+  "minTokens": 100,
+  "reporters": ["console", "json"],
+  "absolute": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "**/*.d.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/app/_components/ui/**"
+  ],
+  "format": ["typescript", "tsx"]
+}

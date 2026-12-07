@@ -9,6 +9,9 @@
 # testing
 /coverage
 
+# quality gate reports
+/reports
+
 # next.js
 /.next/
 /out/
