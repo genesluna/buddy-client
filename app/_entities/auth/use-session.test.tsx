@@ -139,4 +139,54 @@ describe('useSession', () => {
     await waitFor(() => expect(result.current.status).toBe('authenticated'));
     expect(mockGet).toHaveBeenCalledTimes(2);
   });
+
+  describe('provisionalAccount', () => {
+    it('is the copy while /me is loading', () => {
+      localStorage.setItem('buddy_session', JSON.stringify(account));
+      mockGet.mockReturnValue(new Promise(() => {}));
+
+      const { result } = renderHook(() => useSession(), { wrapper: createWrapper() });
+
+      expect(result.current).toMatchObject({
+        status: 'unknown',
+        account: null,
+        provisionalAccount: account,
+      });
+    });
+
+    it('stays the copy when /me fails with 500', async () => {
+      localStorage.setItem('buddy_session', JSON.stringify(account));
+      mockGet.mockRejectedValue(axiosError(500));
+
+      const { result } = renderHook(() => useSession(), { wrapper: createWrapper() });
+
+      await waitFor(() => expect(result.current.status).toBe('error'));
+      expect(result.current.account).toBeNull();
+      expect(result.current.provisionalAccount).toEqual(account);
+    });
+
+    it('is null without a copy', () => {
+      const { result } = renderHook(() => useSession(), { wrapper: createWrapper() });
+
+      expect(result.current.provisionalAccount).toBeNull();
+    });
+
+    it('is null on the server render even with a copy', () => {
+      localStorage.setItem('buddy_session', JSON.stringify(account));
+      let provisionalAccount: CurrentAccount | null | undefined;
+      function Probe() {
+        provisionalAccount = useSession().provisionalAccount;
+        return null;
+      }
+      const Wrapper = createWrapper();
+
+      renderToString(
+        <Wrapper>
+          <Probe />
+        </Wrapper>
+      );
+
+      expect(provisionalAccount).toBeNull();
+    });
+  });
 });

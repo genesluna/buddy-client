@@ -51,7 +51,7 @@ A API decide quem está logado. O front guarda a cópia para não perguntar nada
 *   Enviar o pedido de adoção. A rota não existe no back-end. As regras de quem pode pedir estão registradas para o back-end na [hywenklis/buddy-api#435](https://github.com/hywenklis/buddy-api/issues/435); ver "Riscos e mitigações".
 *   Botão "Solicitar adoção" desligado com dica para a conta só de abrigo. Foi feito no PR 9b, junto com a escolha do tipo de perfil ([escolha-do-tipo-de-perfil.md](escolha-do-tipo-de-perfil.md)), quando o front passou a criar essa conta.
 *   Fim de sessão nas caches do `QueryClient`. Nenhuma consulta deste PR precisa de sessão além do `/me`. O mecanismo entra com a primeira consulta privada.
-*   Menu do usuário e botão de sair (PR 10). A tela de abrigo oferece só "Voltar para <pet>" (o PR 9b acrescenta "Criar perfil de adotante").
+*   Menu do usuário e botão de sair (PR 10, em [menu-da-conta.md](./menu-da-conta.md)). A tela de abrigo oferece só "Voltar para <pet>" (o PR 9b acrescenta "Criar perfil de adotante").
 *   `middleware.ts`. Nenhuma página tem dado que só quem está logado pode ver.
 *   Levar o destino pelo cadastro e pelo "esqueci a senha". Nesses caminhos, a volta ao pet se perde.
 *   Assuntos levantados no brainstorm e adiados: formulário de contato, prova de aceite dos termos com versão e IP, repassar o IP real do visitante pelo proxy.
@@ -203,7 +203,7 @@ O cache vem antes da cópia: depois do login, o `/me` já está no cache e a tel
 
 **`safeRedirectPath(raw)`.** Função pura em `app/_lib`. Recebe o valor já decodificado do `searchParams`. Aceita só texto que comece com `/`; interpreta com `new URL(raw, 'http://buddy.local')`; exige a mesma origem; exige que o `pathname` final comece com uma `/` só (nunca `//`); recusa caminho que comece com `/auth/`; devolve `pathname + search + hash`. Qualquer outra entrada vira `/`. A checagem olha o resultado, não o texto que chegou: o parser de URL resolve `..` e `.` e pode transformar uma entrada como `/x/..//evil.com` em `//evil.com`.
 
-**Logout.** `useLogout` fica, sem tela até o PR 10: `POST /auth/logout`; no sucesso ou no erro, cancela um `/me` em andamento, apaga a cópia e põe `null` no `/me`.
+**Logout.** `useLogout` fica (a tela é o menu da conta, em [menu-da-conta.md](./menu-da-conta.md)): `POST /auth/logout`; no sucesso ou no erro, cancela um `/me` em andamento, apaga a cópia e põe `null` no `/me`.
 
 ### Página `/pet/adoption`
 
@@ -351,7 +351,7 @@ O link "Solicitar adoção" leva só o `id`. Desde o PR 9b, a conta só de abrig
 
 *   **Sessão válida que aparece deslogada.** Se a cópia some e os cookies continuam válidos (a pessoa limpa o armazenamento do site, por exemplo), o front não chama o `/me` até o próximo login. Mitigação: só uma resposta da API apaga a cópia, e o interceptor repete o pedido antes de desistir. Aceito: um novo login resolve. Um caso raro que chega aqui está no `KNOWN-ISSUES.md` (`app/_lib/api`): a repetição com cookies velhos entre abas.
 *   **Aba aberta por muito tempo.** Com `staleTime: Infinity`, uma aba que fica aberta mostra a sessão da última carga. Aceito: neste PR não existe ação privada; a página de adoção busca o `/me` ao carregar.
-*   **Privacidade.** A cópia guarda email e nome do perfil no navegador até sair por um destes caminhos: logout, `/me` com `401` ou `403`. Aceito pelo dono, para o menu do PR 10.
+*   **Privacidade.** A cópia guarda email e nome do perfil no navegador até sair por um destes caminhos: logout, `/me` com `401` ou `403`. Aceito pelo dono, para o menu do PR 10. O menu acabou com o texto fixo "Minha conta" ([menu-da-conta.md](./menu-da-conta.md)), e a cópia continua inteira para a futura página de perfil (decisão do dono, 2026-12-07).
 *   **Regras de adoção só na tela.** Nenhuma regra da tela vale como segurança. Hoje não há rota de pedido, então não há o que contornar. Quando a rota existir, a API confere as mesmas regras com os dados do banco e da sessão: [hywenklis/buddy-api#435](https://github.com/hywenklis/buddy-api/issues/435).
 *   **Refresh com `429`.** O refresh pode responder `429`. A página mostra "Tentar novamente", e a sessão fica.
 *   **`/me` lento.** O esqueleto da adoção espera o `/me`; o pior caso segue o tempo limite de 30 s do `axios` do app. Sem internet, as consultas ficam pausadas e o esqueleto fica na tela até a conexão voltar (no `KNOWN-ISSUES.md`). Depois de "Tentar novamente", o foco do teclado cai no `body` (também no `KNOWN-ISSUES.md`).
@@ -364,9 +364,9 @@ O link "Solicitar adoção" leva só o `id`. Desde o PR 9b, a conta só de abrig
 
 ## Future Improvements
 
-*   **Tela na hora pela cópia** (PR 10): o menu do usuário usa a cópia como dado provisório, com o cuidado da hidratação.
+*   **Tela na hora pela cópia** (PR 10): feito em [menu-da-conta.md](./menu-da-conta.md), pelo `provisionalAccount` do `useSession`.
 *   **Fim de sessão nas caches do `QueryClient`**, com a primeira consulta privada.
-*   **Menu do usuário e botão de sair** (PR 10). A tela de abrigo pode ganhar "Entrar com outra conta".
+*   **Menu do usuário e botão de sair** (PR 10): feito em [menu-da-conta.md](./menu-da-conta.md). A tela de abrigo pode ganhar "Entrar com outra conta".
 *   **`middleware.ts`** quando existir a primeira página com dado privado.
 *   **Destino pelo cadastro e pelo "esqueci a senha"**, para a volta ao pet não se perder.
 

@@ -15,6 +15,7 @@ export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated' | 'error';
 export interface Session {
   status: SessionStatus;
   account: CurrentAccount | null;
+  provisionalAccount: CurrentAccount | null;
   refetch: () => void;
 }
 
@@ -29,12 +30,19 @@ export function useSession(): Session {
   const refetch = () => {
     void query.refetch();
   };
+  const provisionalAccount = copy.kind === 'copy' ? copy.account : null;
+  const session = (status: SessionStatus, account: CurrentAccount | null = null): Session => ({
+    status,
+    account,
+    provisionalAccount,
+    refetch,
+  });
 
-  if (copy.kind === 'unknown') return { status: 'unknown', account: null, refetch };
-  if (query.data) return { status: 'authenticated', account: query.data, refetch };
-  if (query.data === null) return { status: 'anonymous', account: null, refetch };
-  if (copy.kind === 'none') return { status: 'anonymous', account: null, refetch };
-  if (query.isError) return { status: 'error', account: null, refetch };
+  if (copy.kind === 'unknown') return session('unknown');
+  if (query.data) return session('authenticated', query.data);
+  if (query.data === null) return session('anonymous');
+  if (copy.kind === 'none') return session('anonymous');
+  if (query.isError) return session('error');
 
-  return { status: 'unknown', account: null, refetch };
+  return session('unknown');
 }

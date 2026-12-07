@@ -59,7 +59,7 @@ Por último, as regras de UX que o dono decidiu nos PRs 6 a 9 (padrão das telas
 *   Cadastro de pets.
 *   Editar ou apagar um perfil, ou trocar o nome depois. Apagar um perfil `SHELTER` criado por engano só se faz pelo back-end; o perfil de adotante, que a página permite criar, devolve o pedido de adoção.
 *   Um segundo perfil do mesmo tipo. A API aceita, mas a página não oferece.
-*   Menu do usuário e botão de sair (PR 10). O PR 10 ganha o link para `/auth/choose-profile` para a conta com algum tipo faltando.
+*   Menu do usuário e botão de sair (PR 10, em [menu-da-conta.md](./menu-da-conta.md)). O PR 10 ganha o link para `/auth/choose-profile` para a conta com algum tipo faltando.
 *   Lembrar que a pessoa pulou a página. Nada novo é guardado: a página volta no próximo login enquanto a conta não tiver perfil.
 *   Levar à página, no login, a conta que já tem um perfil e não tem o outro. Ela chega lá só pelo botão do aviso de abrigo ou, depois, pelo menu.
 *   Mostrar a página para a conta sem email confirmado: ela vai direto ao alvo, e a página de adoção já cuida do aviso de email.
@@ -483,7 +483,7 @@ O cadastro passa a seguir a regra do erro de campo: "Email já em uso." sai do p
 
 | Risco | Mitigação |
 | --- | --- |
-| A sessão dura muito, e quem pulou a página quase não faz login de novo | Aceito até o PR 10: a conta sem perfil volta à página só no próximo login (não há botão de sair) ou, depois, pelo menu. A conta só de abrigo tem também o aviso de abrigo e a dica do detalhe |
+| A sessão dura muito, e quem pulou a página quase não faz login de novo | Aceito até o PR 10: a conta sem perfil volta à página só no próximo login (não há botão de sair) ou, depois, pelo menu ([menu-da-conta.md](./menu-da-conta.md)). A conta só de abrigo tem também o aviso de abrigo e a dica do detalhe |
 | Conta de admin vê a página a cada login (o `/me` devolve `profiles: []`) | Aceito: o front não distingue admin de conta nova. Ela toca em "Agora não". Só a equipe tem essa conta |
 | Perfil `SHELTER` criado por engano | A página deixa criar o perfil de adotante, que devolve o pedido de adoção. Apagar o perfil de abrigo continua só pelo back-end |
 | Falha no segundo pedido com os dois tipos marcados | O tipo criado sai do formulário, a página avisa que ele foi criado e mostra só o que falta |
@@ -512,7 +512,7 @@ O cadastro passa a seguir a regra do erro de campo: "Email já em uso." sai do p
 
 ## Future Improvements
 
-*   **Link no menu do usuário** (PR 10): "Escolher tipo de perfil" para a conta com algum tipo faltando.
+*   **Link no menu do usuário** (PR 10): feito em [menu-da-conta.md](./menu-da-conta.md), com a regra `canChooseProfile`.
 *   **Registro de abrigo** quando o back-end ligar abrigo e conta.
 *   **Editar ou apagar perfil**, incluindo apagar um perfil de abrigo criado por engano.
 *   **403 de sessão vencida:** quando a hywenklis/buddy-api#429 entrar, um pedido de perfil com a sessão vencida também renova a sessão pelo interceptor, e a mensagem de 403 pode sair.

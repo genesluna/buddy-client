@@ -1,8 +1,13 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+  useIsMutating,
+} from '@tanstack/react-query';
 import { useLogout } from './use-logout';
 import * as authMutations from './mutations';
-import { AUTH_QUERY_KEYS } from './query-keys';
+import { AUTH_MUTATION_KEYS, AUTH_QUERY_KEYS } from './query-keys';
 import { CurrentAccount } from './model';
 import { AxiosError } from 'axios';
 import { ReactNode } from 'react';
@@ -156,5 +161,64 @@ describe('useLogout', () => {
     });
 
     expect(mockPush).toHaveBeenCalledWith('/auth/login');
+  });
+
+  it('exposes a pending logout to useIsMutating with the logout key', async () => {
+    let resolveLogout: () => void;
+    mockAuthMutations.logout.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveLogout = resolve;
+      })
+    );
+
+    const { result } = renderHook(
+      () => ({
+        logout: useLogout(),
+        pending: useIsMutating({ mutationKey: AUTH_MUTATION_KEYS.logout }),
+      }),
+      { wrapper: createWrapper() }
+    );
+    expect(result.current.pending).toBe(0);
+
+    result.current.logout.mutate();
+
+    await waitFor(() => expect(result.current.pending).toBe(1));
+    resolveLogout!();
+    await waitFor(() => expect(result.current.pending).toBe(0));
+  });
+
+  it('ends the local session when the browser is offline instead of pausing', async () => {
+    onlineManager.setOnline(false);
+    mockAuthMutations.logout.mockRejectedValue(new Error('Network Error'));
+
+    try {
+      const { result } = renderHook(() => useLogout(), { wrapper: createWrapper() });
+
+      result.current.mutate();
+
+      await waitFor(() => {
+        expect(localStorage.getItem('buddy_session')).toBeNull();
+      });
+      expect(mockAuthMutations.logout).toHaveBeenCalledTimes(1);
+      expect(queryClient.getQueryData(AUTH_QUERY_KEYS.me())).toBeNull();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
+  it('cancels a running /me before the logout request starts', async () => {
+    const cancelSpy = jest.spyOn(queryClient, 'cancelQueries');
+    let cancelledFirst = false;
+    mockAuthMutations.logout.mockImplementation(async () => {
+      cancelledFirst = cancelSpy.mock.calls.some(
+        ([filters]) => JSON.stringify(filters?.queryKey) === JSON.stringify(AUTH_QUERY_KEYS.me())
+      );
+    });
+
+    const { result } = renderHook(() => useLogout(), { wrapper: createWrapper() });
+    result.current.mutate();
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(cancelledFirst).toBe(true);
   });
 });

@@ -33,7 +33,8 @@ export const refreshApi = axios.create(baseAxiosConfig);
  * Module-level state for token refresh coordination.
  * This module should only be used client-side to avoid state leakage between SSR requests.
  */
-let isRefreshing = false;
+let refreshInFlight: Promise<unknown> | null = null;
+let sessionTransitions = 0;
 let failedQueue: Array<{
   resolve: () => void;
   reject: (reason?: unknown) => void;
@@ -48,6 +49,26 @@ function processQueue(error: unknown) {
     }
   });
   failedQueue = [];
+}
+
+function waitForRefresh(): Promise<void> {
+  if (!refreshInFlight) {
+    return Promise.resolve();
+  }
+  return refreshInFlight.then(
+    () => undefined,
+    () => undefined
+  );
+}
+
+export async function runSessionTransition<T>(run: () => Promise<T>): Promise<T> {
+  sessionTransitions += 1;
+  try {
+    await waitForRefresh();
+    return await run();
+  } finally {
+    sessionTransitions -= 1;
+  }
 }
 
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/refresh'];
@@ -79,7 +100,7 @@ api.interceptors.response.use(
 
     originalRequest._retry = true;
 
-    if (isRefreshing) {
+    if (refreshInFlight) {
       return new Promise((resolve, reject) => {
         failedQueue.push({
           resolve: () => resolve(api(originalRequest)),
@@ -88,17 +109,22 @@ api.interceptors.response.use(
       });
     }
 
-    isRefreshing = true;
+    // A refresh started by another request during a login or logout can answer after it and set its cookies again.
+    if (sessionTransitions > 0 && originalRequest.url !== '/auth/logout') {
+      return Promise.reject(error);
+    }
+
+    refreshInFlight = refreshApi.post('/auth/refresh');
 
     try {
-      await refreshApi.post('/auth/refresh');
+      await refreshInFlight;
     } catch (refreshError) {
       if (!refreshRejectedSession(refreshError)) {
         processQueue(refreshError);
         return Promise.reject(refreshError);
       }
     } finally {
-      isRefreshing = false;
+      refreshInFlight = null;
     }
 
     processQueue(null);

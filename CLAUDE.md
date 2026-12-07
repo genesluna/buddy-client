@@ -83,11 +83,11 @@ app/
 │   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout API operations
 │   │   ├── queries.ts      # authQueries.me(): GET /auth/me, the source of truth for the session; reloadSession()
-│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS constants
+│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS and AUTH_MUTATION_KEYS constants
 │   │   ├── session-copy.ts # Copy of the /me body in localStorage (buddy_session), never a token
 │   │   ├── use-session.ts  # useSession hook
 │   │   ├── use-logout.ts   # useLogout hook
-│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin
+│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin, canChooseProfile
 │   ├── pet/
 │   │   ├── model.ts     # Pet, PetImage, PetPage, PetInfiniteResponse interfaces
 │   │   ├── queries.ts   # petQueries: queryOptions for the list and the detail
@@ -109,11 +109,11 @@ app/
 │   ├── layouts/      # Layout components
 │   │   ├── horizontal-layout.tsx  # Layout for auth pages (logo left, content right)
 │   │   └── vertical-layout.tsx    # Main page layout (header, content, footer)
-│   ├── page-header/  # Header with navigation (main-nav, hamburger-nav)
+│   ├── page-header/  # Header with navigation (main-nav, hamburger-nav) and the account menu (account-menu, header-account, use-sign-out)
 │   └── page-footer/  # Footer with social links
 │
 ├── _components/      # Layer 3: Shared base UI components
-│   └── ui/           # shadcn/ui: Button, Dialog, Field, Input, InputGroup, Textarea, Checkbox, Label, Popover, Select, Separator, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton, ScreenSkeleton, RetryError
+│   └── ui/           # shadcn/ui: Button, Dialog, DropdownMenu, Field, Input, InputGroup, Textarea, Checkbox, Label, Popover, Select, Separator, Skeleton, Spinner, Toaster; BackButton, ImageSkeleton, ScreenSkeleton, RetryError
 │
 ├── _hooks/           # Shared custom hooks (use-scroll-top)
 ├── _lib/             # Pure utilities and providers (no entity dependencies)

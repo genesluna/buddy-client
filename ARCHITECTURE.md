@@ -53,11 +53,11 @@ app/
 │   │   ├── model.ts        # AuthRequest, AuthResponse, ProfileResponse, ProfileType, CurrentAccount
 │   │   ├── mutations.ts    # login, logout
 │   │   ├── queries.ts      # authQueries (me: GET /auth/me), reloadSession
-│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS
+│   │   ├── query-keys.ts   # AUTH_QUERY_KEYS, AUTH_MUTATION_KEYS
 │   │   ├── session-copy.ts # cópia do /me no localStorage (buddy_session), nunca token
 │   │   ├── use-session.ts  # useSession
 │   │   ├── use-logout.ts
-│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin
+│   │   └── profiles.ts     # isShelterOnly, missingProfileTypes, choosesProfileAfterLogin, canChooseProfile
 │   ├── pet/
 │   │   ├── model.ts        # Pet, PetImage, PetPage, PetInfiniteResponse
 │   │   ├── queries.ts      # petQueries (list, detail)
@@ -84,7 +84,10 @@ app/
 │   │   ├── index.ts
 │   │   ├── page-header.tsx
 │   │   ├── main-nav.tsx
-│   │   └── hamburger-nav.tsx
+│   │   ├── hamburger-nav.tsx
+│   │   ├── account-menu.tsx
+│   │   ├── header-account.ts
+│   │   └── use-sign-out.ts
 │   └── page-footer/
 │       ├── index.ts
 │       ├── page-footer.tsx
@@ -97,6 +100,7 @@ app/
 │   │   ├── input.tsx, input-group.tsx, textarea.tsx
 │   │   ├── checkbox.tsx, select.tsx, field.tsx, label.tsx, separator.tsx
 │   │   ├── popover.tsx
+│   │   ├── dropdown-menu.tsx
 │   │   ├── back-button.tsx
 │   │   ├── image-skeleton.tsx
 │   │   ├── screen-skeleton.tsx
