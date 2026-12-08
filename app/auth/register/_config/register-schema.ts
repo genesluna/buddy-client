@@ -21,7 +21,8 @@ export function formatPhoneNumber(value: string): string {
   const splitAt = number.length === 9 ? 5 : 4;
   const firstPart = number.slice(0, splitAt);
   const lastPart = number.slice(splitAt);
-  return `(${areaCode}) ${firstPart}${lastPart ? `-${lastPart}` : ''}`;
+  const suffix = lastPart ? `-${lastPart}` : '';
+  return `(${areaCode}) ${firstPart}${suffix}`;
 }
 
 export const registerSchema = z

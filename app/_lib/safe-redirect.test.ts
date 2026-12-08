@@ -28,6 +28,14 @@ describe('safeRedirectPath', () => {
     expect(safeRedirectPath(raw)).toBe('/');
   });
 
+  it.each([
+    ['//buddy.local:443/x', '/x'],
+    ['/\\buddy.local:443/x', '/x'],
+    ['//buddy.local:80/x', '/'],
+  ])('resolves %s, which names the site with a port, to %s', (raw, expected) => {
+    expect(safeRedirectPath(raw)).toBe(expected);
+  });
+
   it('keeps an encoded double slash as a path of the site', () => {
     expect(safeRedirectPath('/%2F%2Fevil.com')).toBe('/%2F%2Fevil.com');
   });

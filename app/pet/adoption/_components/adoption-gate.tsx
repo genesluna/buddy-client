@@ -30,7 +30,7 @@ export default function AdoptionGate({ petId }: { petId: string }) {
         />
       );
     case 'not-found':
-      notFound();
+      return notFound();
     case 'session-error':
       return (
         <RetryError

@@ -12,7 +12,6 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 export function reportError(error: Error, context: ErrorContext): void {
   if (isDevelopment) {
     console.error(`[${context.source}]`, error.message, { error, context });
-    return;
   }
 
   // For now, suppress console output in production to avoid exposing sensitive data
