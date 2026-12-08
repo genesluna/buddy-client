@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/app/_components/ui/button';
 import {
@@ -26,6 +26,37 @@ export default function TermsDialog() {
   });
   const terms = isError ? undefined : data;
 
+  let body: ReactNode;
+  if (terms) {
+    body = (
+      <div
+        tabIndex={0}
+        role='region'
+        aria-label='Texto dos termos de uso'
+        className='min-h-0 overflow-y-auto whitespace-pre-wrap pr-2 text-sm leading-relaxed sm:text-base'
+      >
+        {terms.content}
+      </div>
+    );
+  } else if (isError && !isFetching && !isPaused) {
+    body = (
+      <div className='flex min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto py-8 text-center'>
+        <p className='text-error' role='alert'>
+          Não foi possível carregar os termos de uso.
+        </p>
+        <Button type='button' variant='outline' onClick={() => refetch()}>
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  } else {
+    body = (
+      <div className='flex min-h-0 items-center justify-center py-8'>
+        <Spinner className='size-8 text-brand-600' />
+      </div>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -44,29 +75,7 @@ export default function TermsDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        {terms ? (
-          <div
-            tabIndex={0}
-            role='region'
-            aria-label='Texto dos termos de uso'
-            className='min-h-0 overflow-y-auto whitespace-pre-wrap pr-2 text-sm leading-relaxed sm:text-base'
-          >
-            {terms.content}
-          </div>
-        ) : isError && !isFetching && !isPaused ? (
-          <div className='flex min-h-0 flex-col items-center justify-center gap-4 overflow-y-auto py-8 text-center'>
-            <p className='text-error' role='alert'>
-              Não foi possível carregar os termos de uso.
-            </p>
-            <Button type='button' variant='outline' onClick={() => refetch()}>
-              Tentar novamente
-            </Button>
-          </div>
-        ) : (
-          <div className='flex min-h-0 items-center justify-center py-8'>
-            <Spinner className='size-8 text-brand-600' />
-          </div>
-        )}
+        {body}
 
         <DialogFooter>
           <DialogClose asChild>

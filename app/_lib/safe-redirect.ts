@@ -1,4 +1,4 @@
-const BASE = 'http://buddy.local';
+const BASE = 'https://buddy.local';
 
 export function safeRedirectPath(raw: unknown): string {
   if (typeof raw !== 'string' || !raw.startsWith('/')) return '/';
