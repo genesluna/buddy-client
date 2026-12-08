@@ -19,7 +19,8 @@ updates:
       prefix: "chore(deps):"
       prefix-development: "chore(deps-dev):"
 
-  # The isolated linter of the quality gate (scripts/qg.sh installs it with npm ci).
+  # The quality gate tools (linter and jscpd; scripts/qg.sh installs them with npm ci). Majors too,
+  # unlike the app: the gate should run the newest tools, and a major that breaks it fails only its own PR.
   - package-ecosystem: "npm"
     directory: "/.github/quality-gate/sonar-lint"
     schedule:
@@ -31,9 +32,6 @@ updates:
       quality-gate:
         patterns:
           - "*"
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(deps-dev):"
 
