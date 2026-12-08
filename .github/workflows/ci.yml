@@ -128,7 +128,7 @@ jobs:
           key: ${{ steps.next-cache.outputs.cache-primary-key }}
 
       # The quality gate runs only on pull requests, which never save a cache, so its npm cache (the
-      # sonar-lint packages and the jscpd of npx) is saved here, on pushes. A registry outage must not
+      # sonar-lint packages: the linter and jscpd) is saved here, on pushes. A registry outage must not
       # turn the push red, so every step may fail without failing the job.
       - name: Locate the npm cache
         id: npm-dir
@@ -146,15 +146,14 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.npm-dir.outputs.path }}
-          key: node-cache-${{ runner.os }}-${{ steps.npm-dir.outputs.arch }}-npm-${{ hashFiles('.github/quality-gate/sonar-lint/package-lock.json', '.github/quality-gate/jscpd.version') }}
+          key: node-cache-${{ runner.os }}-${{ steps.npm-dir.outputs.arch }}-npm-${{ hashFiles('.github/quality-gate/sonar-lint/package-lock.json') }}
 
-      - name: Install sonar-lint and jscpd, as scripts/qg.sh does
+      - name: Install the quality gate tools, as scripts/qg.sh does
         id: gate-tools
         if: steps.npm-cache.outcome == 'success' && steps.npm-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
           npm ci --no-audit --no-fund --prefix .github/quality-gate/sonar-lint
-          npx --yes "jscpd@$(cat .github/quality-gate/jscpd.version)" --version
 
       # Never after a failed install: it would save a partial cache under the final key.
       - name: Save the quality gate tools cache
