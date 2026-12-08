@@ -20,9 +20,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 TOOLS=".github/quality-gate"
-# Pinned scanner versions: the same commit gets the same verdict locally and in CI.
+# Pinned scanner versions: the same commit gets the same verdict locally and in CI. The linter and
+# jscpd are pinned by $TOOLS/sonar-lint/package-lock.json.
 SEMGREP_IMAGE='semgrep/semgrep:1.181.0'
-JSCPD_VERSION="$(cat "$TOOLS/jscpd.version")"
+GATE_TOOLS="$TOOLS/sonar-lint"
 LANE="${1:-all}"
 mkdir -p reports
 
@@ -117,12 +118,6 @@ if [ -n "$(git status --porcelain)" ]; then
     "árvore precisa estar limpa. Commite as mudanças (para iterar, use" \
     "${b}git commit --amend --no-edit${n}) e rode ${b}pnpm qg${n} de novo."
 fi
-
-case "$JSCPD_VERSION" in
-  [0-9]*.[0-9]*.[0-9]*) ;;
-  *) _die "Versão do jscpd inválida em ${b}$TOOLS/jscpd.version${n}: '$JSCPD_VERSION'" \
-       "O arquivo precisa ter só a versão fixada, por exemplo ${b}5.4.1${n}." ;;
-esac
 
 # `export "$kv"` is the NAME=VALUE form of export; SC2163 misreads it.
 # shellcheck disable=SC2163
@@ -238,21 +233,35 @@ run_coverage() {
 }
 
 # An executable .bin/eslint proves nothing: a plain copy instead of a symlink passes `-x` and then
-# crashes on `require('../package.json')`. Only a real run with the gate's config shows it works.
-_sonar_lint_works() {
-  printf '' | "$TOOLS/sonar-lint/node_modules/.bin/eslint" \
-    --no-config-lookup --config "$TOOLS/sonar-lint/eslint.config.mjs" \
+# crashes on `require('../package.json')`. Only a real run of each tool shows it works.
+_gate_tools_work() {
+  printf '' | "$GATE_TOOLS/node_modules/.bin/eslint" \
+    --no-config-lookup --config "$GATE_TOOLS/eslint.config.mjs" \
     --stdin --stdin-filename probe.tsx \
-    -f "$TOOLS/sonar-lint/node_modules/eslint-formatter-rdjson/index.js" >/dev/null 2>&1
+    -f "$GATE_TOOLS/node_modules/eslint-formatter-rdjson/index.js" >/dev/null 2>&1 &&
+    "$GATE_TOOLS/node_modules/.bin/jscpd" --version >/dev/null 2>&1
+}
+
+_lock_sha256() {
+  node -e 'process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(process.argv[1])).digest("hex"))' \
+    "$GATE_TOOLS/package-lock.json"
+}
+
+# Tools that still run after the lockfile changed (a Dependabot bump) are the old versions, and the
+# gate would give a different verdict here than in CI. The stamp ties node_modules to the lockfile.
+_ensure_gate_tools() {
+  local stamp="$GATE_TOOLS/node_modules/.qg-lock-sha256" want
+  want="$(_lock_sha256)" || return 1
+  if [ "$(cat "$stamp" 2>/dev/null)" = "$want" ] && _gate_tools_work; then return 0; fi
+  rm -rf "$GATE_TOOLS/node_modules"
+  npm ci --no-audit --no-fund --prefix "$GATE_TOOLS" >/dev/null 2>&1 || return 1
+  _gate_tools_work || return 1
+  printf '%s' "$want" > "$stamp"
 }
 
 run_smells() {
   local report='reports/report-sonar.md' title='## 🧠 Code smells & cognitive complexity' list_ec=0
-  if ! _sonar_lint_works; then
-    rm -rf "$TOOLS/sonar-lint/node_modules"
-    npm ci --no-audit --no-fund --prefix "$TOOLS/sonar-lint" >/dev/null 2>&1
-  fi
-  if ! _sonar_lint_works; then
+  if ! _ensure_gate_tools; then
     _lane_broke "$report" "$title" 'O eslint do sonar-lint não roda, nem depois de reinstalar com `npm ci`. **Nada foi medido.**'
     RESULT_SONAR=failure
     return
@@ -280,9 +289,9 @@ run_smells() {
     RESULT_SONAR=success
     return
   fi
-  xargs -0 -a "$SCRATCH/changed.txt" "$TOOLS/sonar-lint/node_modules/.bin/eslint" \
-    --no-config-lookup --config "$TOOLS/sonar-lint/eslint.config.mjs" --no-warn-ignored \
-    -f "$TOOLS/sonar-lint/node_modules/eslint-formatter-rdjson/index.js" > "$SCRATCH/eslint-raw.rdjson" 2> "$SCRATCH/eslint.err" || true
+  xargs -0 -a "$SCRATCH/changed.txt" "$GATE_TOOLS/node_modules/.bin/eslint" \
+    --no-config-lookup --config "$GATE_TOOLS/eslint.config.mjs" --no-warn-ignored \
+    -f "$GATE_TOOLS/node_modules/eslint-formatter-rdjson/index.js" > "$SCRATCH/eslint-raw.rdjson" 2> "$SCRATCH/eslint.err" || true
   if node "$TOOLS/eslint-report.mjs" --in "$SCRATCH/eslint-raw.rdjson" --repo-root "$PWD" \
       --markdown-out "$report" "${GH_ANNOTATE_ARGS[@]}" "${GH_LINK_ARGS[@]}"; then
     RESULT_SONAR=success
@@ -302,9 +311,14 @@ run_duplication() {
     RESULT_JSCPD=success
     return
   fi
+  if ! _ensure_gate_tools; then
+    _lane_broke "$report" "$title" 'O jscpd do sonar-lint não roda, nem depois de reinstalar com `npm ci`. **Nada foi medido.**'
+    RESULT_JSCPD=failure
+    return
+  fi
   # One scan per configured path: a clone that spans two paths is not reported.
   for scan_root in "${EXISTING[@]}"; do
-    npx --yes "jscpd@$JSCPD_VERSION" "$scan_root" --config "$TOOLS/.jscpd.json" \
+    "$GATE_TOOLS/node_modules/.bin/jscpd" "$scan_root" --config "$TOOLS/.jscpd.json" \
       --output "$SCRATCH/jscpd-out/$(printf '%s' "$scan_root" | tr '/' '_')" >/dev/null 2>&1 || true
   done
   # jscpd-diff.mjs reads only `duplicates` and `statistics.total.percentage`, so the per-root
@@ -325,7 +339,7 @@ run_duplication() {
     }));
   ' "$SCRATCH/jscpd-out" "${#EXISTING[@]}"
   if [ ! -s "$SCRATCH/jscpd-out/jscpd-report.json" ]; then
-    _lane_broke "$report" "$title" 'O jscpd não gerou relatório para todos os caminhos (npx sem rede? scratch sumiu?). **Nada foi medido.**'
+    _lane_broke "$report" "$title" 'O jscpd não gerou relatório para todos os caminhos (o scratch sumiu?). **Nada foi medido.**'
     RESULT_JSCPD=failure
     return
   fi
