@@ -8,5 +8,9 @@
     "eslint": "^10.13.0",
     "eslint-formatter-rdjson": "^1.0.6",
     "eslint-plugin-sonarjs": "^4.2.2"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "minimatch": "^11.0.11"
   }
 }
