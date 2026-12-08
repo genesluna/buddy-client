@@ -33,6 +33,7 @@ A Buddy foi criada para facilitar e tornar mais seguro o processo de adoção de
 
 - Node.js 22
 - pnpm 9 (a versão exata fica em `packageManager`, no `package.json`)
+- Docker, para a lane de segurança do quality gate (`pnpm qg`), que roda antes de todo PR
 
 ### Instalação
 
@@ -73,6 +74,9 @@ pnpm test                   # Executa os testes Jest
 pnpm test:watch             # Executa os testes em modo watch
 pnpm test:coverage          # Executa os testes com relatório de cobertura
 pnpm validate:architecture  # Valida convenções de arquitetura
+pnpm qg                     # Quality gate: testes, cobertura do patch, smells, duplicação e segurança
+pnpm qg:coverage            # Só a lane de testes e cobertura do patch (também qg:smells, qg:duplication, qg:security)
+pnpm test:qg                # Executa os testes do próprio quality gate
 ```
 
 ## 📁 Estrutura do Projeto
@@ -117,7 +121,7 @@ app/
 
 - **[Guia de Arquitetura](ARCHITECTURE.md):** convenções de nomenclatura, padrões de código e regras de importação entre camadas
 - **[Design System](DESIGN-SYSTEM.md):** cores, tipografia, ícones e componentes base
-- **[Guia para Contribuidores](CONTRIBUTING.md):** branches, título da pull request, merge e versões
+- **[Guia para Contribuidores](CONTRIBUTING.md):** branches, título da pull request, quality gate antes do PR, merge e versões
 - **[Problemas conhecidos](KNOWN-ISSUES.md):** o que o código faz de errado hoje, por pasta
 
 ## 🗺️ Mapa do código
@@ -126,7 +130,8 @@ Cada pasta com código tem um `README.md` com o que ela oferece (interface), o q
 
 - `app`: [README](./app/README.md). Layout raiz, página inicial, telas de erro e 404, e todas as camadas e rotas.
 - `public`: [README](./public/README.md). Arquivos estáticos; o único código é o script do rastreador, hoje desligado.
-- `scripts`: [README](./scripts/README.md). Validação das convenções de arquitetura (`pnpm validate:architecture`).
+- `scripts`: [README](./scripts/README.md). Validação das convenções de arquitetura (`pnpm validate:architecture`) e o script do quality gate (`pnpm qg`).
+- `.github/quality-gate`: [README](./.github/quality-gate/README.md). Lanes, configuração e relatórios do quality gate, que roda na máquina e em todo PR.
 
 ### Regras que valem para o projeto inteiro
 
@@ -146,6 +151,7 @@ Cada pasta com código tem um `README.md` com o que ela oferece (interface), o q
 
 - `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test`
 - `pnpm lint`, `pnpm typecheck` e `pnpm validate:architecture`
+- `pnpm qg`, com as mudanças commitadas. Ele já roda a suíte inteira do Jest.
 
 ## 💬 Como contribuir
 

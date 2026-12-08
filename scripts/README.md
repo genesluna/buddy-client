@@ -2,10 +2,13 @@
 
 ## Visão geral
 
-Ferramentas de linha de comando do projeto. Hoje só há `validate-architecture.ts`, que confere nomes de arquivos e pastas e as regras de importação entre camadas dentro de `app/`. Roda com `pnpm validate:architecture` (via `tsx`) e no workflow `.github/workflows/architecture-review.yml` em todo PR para `develop` e `main`.
+Ferramentas de linha de comando do projeto. `validate-architecture.ts` confere nomes de arquivos e pastas e as regras de importação entre camadas dentro de `app/`. Roda com `pnpm validate:architecture` (via `tsx`) e no workflow `.github/workflows/architecture-review.yml` em todo PR para `develop` e `main`.
+
+`qg.sh` é o quality gate: roda as lanes de testes e cobertura do patch, code smells, duplicação e segurança sobre o que a branch commitou desde o merge-base com `origin/develop`. O contrato completo dele (lanes, configuração, invariantes, CI) está em [.github/quality-gate/README.md](../.github/quality-gate/README.md).
 
 ## Interface
 
+- Quality gate: `pnpm qg` e `pnpm qg:<lane>`, que executam `bash scripts/qg.sh <lane>`. Interface completa em [.github/quality-gate/README.md](../.github/quality-gate/README.md#interface). [../package.json:qg] [qg.sh:LANE]
 - Comando: `pnpm validate:architecture`, que executa `tsx scripts/validate-architecture.ts`. [package.json:validate:architecture]
 - Varre `path.join(process.cwd(), 'app')` de forma recursiva. Precisa rodar a partir da raiz do repositório. [validate-architecture.ts:APP_DIR]
 - Regras de erro emitidas: `directory-exists`, `folder-naming`, `file-naming`, `hook-naming`, `layer-import`, `cross-feature-import`. [validate-architecture.ts:validateArchitecture] [validate-architecture.ts:validateFolderName] [validate-architecture.ts:validateFileName] [validate-architecture.ts:validateImports]
@@ -14,6 +17,7 @@ Ferramentas de linha de comando do projeto. Hoje só há `validate-architecture.
 
 ## Invariantes
 
+- Os invariantes do `qg.sh` estão em [.github/quality-gate/README.md](../.github/quality-gate/README.md#invariantes). Os abaixo são do `validate-architecture.ts`.
 - A tabela de importações permitidas é `ALLOWED_IMPORTS`. Arquivos de rota (primeiro segmento fora de `PRIVATE_LAYERS`, então uma pasta nova com `_` que não está na lista também conta como rota e escapa das duas regras de importação) e arquivos soltos na raiz de `app/` podem importar de qualquer camada; uma rota não pode importar de outra rota. Uma camada privada pode importar dela mesma (por exemplo `_entities/pet` de `_entities/shelter`). Um arquivo solto na raiz de `app/` (como `layout.tsx`) é tratado como rota quando é importado. [validate-architecture.ts:ALLOWED_IMPORTS] [validate-architecture.ts:getLayerFromPath]
 - Uma camada privada que importa uma rota (por exemplo `_lib` importando de `app/pet`) reprova com `layer-import`. O ESLint não aponta esse caso hoje (ver `KNOWN-ISSUES.md`). [validate-architecture.ts:validateImports]
 - Arquivos `*.test.ts(x)` não passam pelas regras de importação (`layer-import` e `cross-feature-import`), porque o `eslint.config.mjs` desliga o `boundaries/element-types` nos testes. As regras de nome e o aviso `test-colocation` continuam. As duas verificações precisam mudar juntas. [validate-architecture.ts:validateImports] [../eslint.config.mjs:boundaries/element-types]
@@ -27,10 +31,12 @@ Ferramentas de linha de comando do projeto. Hoje só há `validate-architecture.
 
 ## Efeitos colaterais
 
+- `qg.sh` grava em `reports/`, apaga e recria `coverage/`, baixa ferramentas e roda o Semgrep no Docker. Detalhes em [.github/quality-gate/README.md](../.github/quality-gate/README.md#efeitos-colaterais). [qg.sh:SCRATCH] [qg.sh:run_security]
 - Lê arquivos e pastas de `app/` com `fs.readdirSync` e `fs.readFileSync`. Não grava nada. [validate-architecture.ts:traverseDirectory] [validate-architecture.ts:validateImports]
 - Escreve o relatório no console (`printResults`) e encerra o processo com `process.exit`, no fim do módulo. [validate-architecture.ts:printResults] [validate-architecture.ts:process.exit]
 
 ## Verificação
 
 - `pnpm validate:architecture` (o próprio script) e `pnpm lint`.
-- Esta pasta não tem testes. Quando houver: `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test scripts`.
+- `qg.sh`: `pnpm test:qg` e `pnpm qg`.
+- O `validate-architecture.ts` não tem testes. Quando houver: `NEXT_PUBLIC_API_URL=https://api.example.com pnpm test scripts`.
